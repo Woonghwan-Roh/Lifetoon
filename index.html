@@ -89,7 +89,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
 .order{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}.order .lbl{font-size:13px;color:var(--sub);margin-right:auto}.order .mini{min-height:40px;padding:8px 12px}
 .savebox{border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;margin:8px 0 6px}.savebox .row .btn{margin-top:12px}
 .loadrow{text-align:center;margin-top:14px}.resume{background:var(--blueSoft);border-radius:18px;padding:16px 18px;margin-bottom:20px}.resume .btn{margin-top:12px}
-.remember{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:14px;font-weight:700;cursor:pointer}.remember input{width:20px;height:20px}.remember .note{font-weight:400}#forget{margin-top:8px}
+.remember{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:14px;font-weight:700;cursor:pointer}.remember input{width:20px;height:20px}.remember .note{font-weight:400}#forget{margin-top:8px}.keysaved{margin:8px 0 0;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:700;background:light-dark(#E9F8EF,#14301F);color:light-dark(#137A3A,#7BDB9C)}.keysaved.off{background:var(--soft);color:var(--sub)}.keysaved.pop{animation:kpop .5s ease}@keyframes kpop{0%{transform:scale(.97);opacity:.4}100%{transform:none;opacity:1}}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -98,7 +98,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
   <header><div class="logo">하루<b>툰</b></div><div class="tag">개인용 시제품</div></header>
   <div class="card keycard" id="keycard" hidden>
     <b>API 키</b>
-    <p class="note" style="margin:6px 0 10px">키는 이 창의 메모리에만 있고 새로고침하면 사라져요. 사용료는 각 키의 계정에 청구돼요.</p>
+    <p class="note" style="margin:6px 0 10px">키는 새로고침하면 사라져요. 아래 '이 기기에 키 기억하기'를 켜면 이 기기에 남아요. 사용료는 각 키의 계정에 청구돼요.</p>
     <label class="f" for="key" style="margin-top:0">Anthropic API 키 (글·대본용)</label>
     <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
     <label class="f">그림 AI (자동 그림용 · 선택)</label>
@@ -107,6 +107,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
     <input type="password" id="gkey" placeholder="sk-..." autocomplete="off">
     <div id="gkeyWarn"></div>
     <label class="remember"><input type="checkbox" id="remember"> 이 기기에 키 기억하기 <span class="note">(나만 쓰는 컴퓨터·휴대폰에서만 켜 주세요)</span></label>
+    <p class="keysaved" id="keySaved" aria-live="polite" hidden></p>
     <button class="mini" id="forget" hidden>기억한 키 지우기</button>
     <p class="note" style="margin:6px 0 0" id="gkeyNote">그림을 그릴 때 원본 사진을 참고 이미지로 함께 보내요. 사진이 그림 AI 회사로 전송된다는 점을 알고 써 주세요.</p>
     <p class="note" style="margin:6px 0 0">키 발급: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · 사용 한도 설정: <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener">OpenAI 한도</a></p>
@@ -307,8 +308,11 @@ $('gkey').addEventListener('input',()=>{const kp=keyProblem();$('gkeyWarn').repl
 /* 키 기억하기: 켠 경우에만 이 브라우저(localStorage)에 보관 */
 const KS={k:'harutoon.keys',read(){try{const v=JSON.parse(localStorage.getItem(this.k)||'null');return v&&typeof v==='object'?v:null}catch(e){return null}},
   img(p){const v=this.read();return v&&v.img&&typeof v.img[p]==='string'?v.img[p]:''},
-  save(){if(!$('remember').checked)return;const v=this.read()||{img:{}};v.anthropic=$('key').value.trim();v.prov=prov;v.img=v.img||{};v.img[prov]=$('gkey').value.trim();try{localStorage.setItem(this.k,JSON.stringify(v))}catch(e){}$('forget').hidden=false},
-  clear(){try{localStorage.removeItem(this.k)}catch(e){}$('forget').hidden=true}};
+  save(){if(!$('remember').checked)return;const v=this.read()||{img:{}};v.anthropic=$('key').value.trim();v.prov=prov;v.img=v.img||{};v.img[prov]=$('gkey').value.trim();try{localStorage.setItem(this.k,JSON.stringify(v))}catch(e){this.show('저장하지 못했어요. 이 브라우저에서 저장이 막혀 있어요.',true);return}$('forget').hidden=false;this.show('✓ 이 기기에 저장됐어요')},
+  status(msg,off){const el=$('keySaved');el.textContent=msg;el.classList.toggle('off',!!off);el.hidden=false;el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop')},
+  show(head,off){if(off)return this.status(head,true);const v=this.read()||{img:{}},n=v.img||{},parts=[];if(v.anthropic)parts.push('Anthropic 키');if(n.openai)parts.push('OpenAI 키');if(n.google)parts.push('Gemini 키');
+    this.status(head+' · '+(parts.length?parts.map(x=>x+' ✓').join(' · '):'아직 넣은 키가 없어요')+' · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))},
+  clear(){try{localStorage.removeItem(this.k)}catch(e){}$('forget').hidden=true;this.status('기억한 키를 이 기기에서 지웠어요',true)}};
 function drawState(){drawQual();drawCost();const has=LOCAL&&$('gkey').value.trim();$('drawnote').textContent=!LOCAL?'그림 자동 생성은 내 컴퓨터에서 연 파일에서만 돼요. 이 화면에서는 그림 주문서를 복사해 그림 AI에 넣어 주세요.':has?'컷마다 원본 사진을 참고해 그리고, 첫 컷 그림을 기준으로 인물과 그림체를 맞춰요. 1~3분 걸려요.':'위쪽에 그림 AI 키를 넣으면 이 버튼이 켜져요.';$('drawAll').disabled=drawing}
 async function genImage(prompt,refs){const key=$('gkey').value.trim();let res;
   if(prov==='openai'){if(!refs.length){res=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model:TIERS.openai.model,prompt,size:'1536x1024',quality:tier().id,n:1})})}
@@ -418,7 +422,7 @@ $('key').addEventListener('input',()=>KS.save());$('gkey').addEventListener('inp
 $('remember').addEventListener('change',e=>{if(e.target.checked)KS.save();else KS.clear()});
 $('forget').addEventListener('click',()=>{KS.clear();$('remember').checked=false;$('key').value='';$('gkey').value='';$('gkeyWarn').replaceChildren();drawState()});
 (()=>{const v=KS.read();if(!v||!LOCAL)return;$('remember').checked=true;$('forget').hidden=false;if(typeof v.anthropic==='string')$('key').value=v.anthropic;
-  if(v.prov==='google'||v.prov==='openai'){const b=[...$('prov').children].find(c=>c.dataset.p===v.prov);if(b&&v.prov!==prov)b.click()}$('gkey').value=KS.img(prov);drawState()})();
+  if(v.prov==='google'||v.prov==='openai'){const b=[...$('prov').children].find(c=>c.dataset.p===v.prov);if(b&&v.prov!==prov)b.click()}$('gkey').value=KS.img(prov);drawState();KS.show('✓ 저장된 키를 불러왔어요')})();
 }
 </script>
 </body>
