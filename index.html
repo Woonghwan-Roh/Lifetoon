@@ -156,7 +156,8 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
     <label class="f">이야기 분위기</label>
     <div class="chips" id="styles"><button class="chip" aria-pressed="true">따뜻한 일상툰</button><button class="chip" aria-pressed="false">개그툰</button><button class="chip" aria-pressed="false">감성툰</button></div>
     <label class="f">몇 컷으로 만들까요?</label>
-    <div class="chips" id="cuts"><button class="chip" aria-pressed="true" data-v="0">알아서</button><button class="chip" aria-pressed="false" data-v="2">2컷</button><button class="chip" aria-pressed="false" data-v="3">3컷</button><button class="chip" aria-pressed="false" data-v="4">4컷</button><button class="chip" aria-pressed="false" data-v="6">6컷</button><button class="chip" aria-pressed="false" data-v="8">8컷</button></div>
+    <p class="note" id="cutsNote" style="margin:0 0 8px"></p>
+    <div class="chips" id="cuts"><button class="chip" aria-pressed="true" data-v="0">알아서 (4~8컷)</button><button class="chip" aria-pressed="false" data-v="2">2컷</button><button class="chip" aria-pressed="false" data-v="3">3컷</button><button class="chip" aria-pressed="false" data-v="4">4컷</button><button class="chip" aria-pressed="false" data-v="6">6컷</button><button class="chip" aria-pressed="false" data-v="8">8컷</button></div>
     </details>
     <p class="note" style="margin:14px 0 16px">🔒 글·사진은 대본과 그림을 만들 때만 AI 회사로 보내지고, 작업은 이 브라우저에만 저장돼요.</p>
     <button class="btn" id="goFast" disabled>바로 웹툰 만들기</button>
@@ -925,8 +926,10 @@ setPArt('webtoon');renderArts();
 var pFormOpen=false;
 function syncPForm(){const f=$('pForm'),n=$('pNew');if(!f||!n)return;const show=!PEOPLE.length||!!pEdit||pFormOpen;f.hidden=!show;n.hidden=show}
 $('pNew').addEventListener('click',()=>{pFormOpen=true;syncPForm();$('pForm').scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{try{$('pName').focus({preventScroll:true})}catch(x){}},300)});
-function updateMoreSum(){const s=[...$('styles').children].find(c=>c.getAttribute('aria-pressed')==='true');const c=[...$('cuts').children].find(c=>c.getAttribute('aria-pressed')==='true');const t=$('title').value.trim();$('moreSum').textContent=[t?'“'+t+'”':'',s?s.textContent:'',c?(c.dataset.v==='0'?'컷 수 알아서':c.textContent):''].filter(Boolean).join(' · ')}
+function updateMoreSum(){const s=[...$('styles').children].find(c=>c.getAttribute('aria-pressed')==='true');const c=[...$('cuts').children].find(c=>c.getAttribute('aria-pressed')==='true');const t=$('title').value.trim();$('moreSum').textContent=[t?'“'+t+'”':'',s?s.textContent:'',c?(c.dataset.v==='0'?'컷 수는 이야기에 맞춰':'딱 '+c.textContent):''].filter(Boolean).join(' · ')}
 ['styles','cuts'].forEach(id=>$(id).addEventListener('click',()=>setTimeout(updateMoreSum,0)));$('title').addEventListener('input',updateMoreSum);updateMoreSum();
+function updateCutsNote(){$('cutsNote').textContent=cutN?`이야기 길이와 상관없이 딱 ${cutN}컷으로 그려요.`:'지금은 ‘알아서’예요. 이야기 양을 보고 4~8컷(보통 6컷)으로 나눠 그려요. 원하면 컷 수를 직접 고를 수 있어요.'}
+$('cuts').addEventListener('click',()=>setTimeout(updateCutsNote,0));updateCutsNote();
 if(LOCAL){const bb=$('backupBox');if(bb)$('keycard').append(bb)}
 
 }
