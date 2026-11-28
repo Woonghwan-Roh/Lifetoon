@@ -18,7 +18,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR'
 .wrap{max-width:680px;margin:0 auto;padding:24px max(4vw,16px) 64px}
 header{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .logo{font-weight:900;font-size:22px;letter-spacing:-.5px}.logo b{color:var(--blue)}
-.tag{font-size:13px;color:var(--sub)}
+.tag{font-size:13px;color:var(--sub)}.hdr{display:flex;align-items:center;gap:10px}.setbtn{display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:var(--soft);border:0;border-radius:999px;padding:8px 14px;cursor:pointer}.setbtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}.setbtn i{width:8px;height:8px;border-radius:50%;background:#F59E0B}.setbtn i.ok{background:#22C55E}.keyhd{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:20px 0 8px}
 .steps div{height:4px;border-radius:2px;background:var(--line)}.steps div.on{background:var(--blue)}
 .stepname{font-size:13px;color:var(--sub);margin-bottom:18px}
@@ -107,10 +107,10 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
 </head>
 <body>
 <div class="wrap">
-  <header><div class="logo">하루<b>툰</b></div><div class="tag">개인용 시제품</div></header>
+  <header><div class="logo">하루<b>툰</b></div><div class="hdr"><span class="tag">개인용 시제품</span><button class="setbtn" id="setBtn" aria-expanded="false" aria-controls="keycard" hidden><i id="setDot" aria-hidden="true"></i>설정</button></div></header>
   <nav class="tabs" id="tabs" aria-label="화면"><button data-v="diary" aria-pressed="true">일기장</button><button data-v="people" aria-pressed="false">인물</button></nav>
   <div class="card keycard" id="keycard" hidden>
-    <b>API 키</b>
+    <div class="keyhd"><b>설정 · API 키</b><button class="mini" id="keyClose">접기</button></div>
     <p class="note" style="margin:6px 0 10px">키는 새로고침하면 사라져요. 아래 '이 기기에 키 기억하기'를 켜면 이 기기에 남아요. 사용료는 각 키의 계정에 청구돼요.</p>
     <label class="f" for="key" style="margin-top:0">Anthropic API 키 (글·대본용)</label>
     <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
@@ -272,7 +272,7 @@ let sample=null,dict=null,activeTa=null,timer=null;
 const NOAI='이 화면에서는 AI 기능을 쓸 수 없어요. Claude에 로그인한 상태에서 열어 주세요.';
 const use=name=>{try{const C=window.claude;return C&&typeof C.use==='function'?Promise.resolve(C.use(name)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
 let sampleReady=false;const LOCAL=!(window.claude&&typeof window.claude.use==='function');
-if(LOCAL){sampleReady=true;$('keycard').hidden=false}
+if(LOCAL){sampleReady=true}
 else use('sample').then(s=>{sample=s||null;sampleReady=true;if(!s)$('e1').replaceChildren(h('div',{class:'err',text:NOAI}))});
 const b64=blob=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.onerror=j;fr.readAsDataURL(blob)});
 const aiReady=()=>LOCAL?true:!!sample;
@@ -288,7 +288,7 @@ use('dictation').then(d=>{if(!d)return;dict=d;try{d.onPartial(({text})=>{if(acti
 const names=['오늘 이야기','이야기 들려주기','웹툰 대본','움직이는 미리보기'];
 function go(n){if(rec){try{rec.stop()}catch(e){}}['s1','s2','s3','s4'].forEach((s,i)=>$(s).hidden=i!==n-1);[...$('steps').children].forEach((d,i)=>d.classList.toggle('on',i<n));$('stepname').textContent=n+' / 4 · '+names[n-1];window.scrollTo({top:0,behavior:'smooth'});if(n!==4)clearTimeout(timer);if(n!==2)stopDict()}
 function busy(where,msg){where.replaceChildren(h('div',{class:'wait'},h('div',{class:'dot'}),h('div',{text:msg})))}
-function fail(where,e){if(e&&(e.code==='nokey'||e.code==='http'||e instanceof TypeError)){const m=e.code==='nokey'?'위쪽에 Anthropic API 키를 먼저 넣어 주세요.':e.code==='http'?(e.status===401?'Anthropic API 키가 맞지 않아요.':'AI 서버 오류('+e.status+')가 났어요. 잠시 뒤 다시 시도해 주세요.'):'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';where.replaceChildren(h('div',{class:'err',text:m}));return}const m=e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요. 다시 누르면 허용 창이 떠요.':e&&e.code==='rate_limited'?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 답변을 읽지 못했어요. 한 번 더 눌러 주세요.';where.replaceChildren(h('div',{class:'err',text:m}))}
+function fail(where,e){if(LOCAL&&e&&(e.code==='nokey'||(e.code==='http'&&e.status===401)))setKeyOpen(true);if(e&&(e.code==='nokey'||e.code==='http'||e instanceof TypeError)){const m=e.code==='nokey'?'오른쪽 위 "설정"에서 Anthropic API 키를 먼저 넣어 주세요.':e.code==='http'?(e.status===401?'Anthropic API 키가 맞지 않아요.':'AI 서버 오류('+e.status+')가 났어요. 잠시 뒤 다시 시도해 주세요.'):'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';where.replaceChildren(h('div',{class:'err',text:m}));return}const m=e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요. 다시 누르면 허용 창이 떠요.':e&&e.code==='rate_limited'?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 답변을 읽지 못했어요. 한 번 더 눌러 주세요.';where.replaceChildren(h('div',{class:'err',text:m}))}
 function parseJSON(t){t=typeof t==='string'?t:'';const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};let o;try{o=JSON.parse(t.slice(a,b+1))}catch(e){throw {code:'parse'}}if(!o||typeof o!=='object'||Array.isArray(o))throw {code:'parse'};return o}
 const str=v=>v==null?'':typeof v==='string'?v:typeof v==='object'?String(v.text||v.question||v.q||''):String(v);
 const arr=v=>Array.isArray(v)?v:[];
@@ -422,6 +422,7 @@ async function genImage(prompt,refs){const key=$('gkey').value.trim();let res;
   const parts=[{text:prompt}];for(const r of refs)parts.push({inline_data:{mime_type:r.blob.type||'image/png',data:await b64(r.blob)}});
   res=await fetch('https://generativelanguage.googleapis.com/v1/models/'+tier().model+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
   if(!res.ok)throw {code:'ghttp',status:res.status};const j=await res.json();const ps=(((j.candidates||[])[0]||{}).content||{}).parts||[];const im=ps.find(p=>p.inlineData||p.inline_data);if(!im)throw {code:'noimage'};const d=im.inlineData||im.inline_data;return 'data:'+(d.mimeType||d.mime_type||'image/png')+';base64,'+d.data}
+function whyErr(e){if(e&&(e.code==='ghttp'||e.code==='noimage'))return errText(e);if(e instanceof TypeError&&/fetch|network|load/i.test(e.message||''))return '그림 AI 서버에 연결하지 못했어요. 인터넷 연결을 확인하고, 광고 차단 확장 프로그램이 있으면 이 사이트에서 꺼 주세요.';if(e&&/QuotaExceeded/i.test(e.name||''))return '기기 저장 공간이 부족해요. 오래된 일기를 백업한 뒤 정리해 주세요.';return '다시 눌러 주세요. (원인: '+String(e&&(e.message||e.name||e.code)||e).slice(0,80)+')'}
 function errText(e){if(e&&e.code==='ghttp')return e.status===401?'그림 AI 키가 맞지 않아요.':e.status===429?'사용량 한도에 걸렸어요. 잠시 뒤 다시 눌러 주세요.':e.status===403&&prov==='openai'?'OpenAI 조직 인증(Verify Organization)이 끝났는지, 크레딧이 남았는지 확인해 주세요.':e.status===400||e.status===403?'키 권한이나 결제(크레딧) 상태를 확인해 주세요. 사진 내용 때문에 거절됐을 수도 있어요.':`오류 ${e.status}가 났어요.`;if(e&&e.code==='noimage')return 'AI가 그림 대신 글만 보냈어요. 다시 눌러 주세요.';return '인터넷 연결을 확인해 주세요.'}
 async function drawOne(i){const s=st.script,p=s.panels[i];const cast=(s.characters||[]).map(c=>c.name+': '+c.look).join('; ');
   const photo=photoOf(p);const ref=st.ref&&st.refIdx!==i?st.ref:null;const ppl=peopleFor(p,s);const look=!photo&&!ref&&!ppl.length&&st.photos[0]?st.photos[0]:null;const refs=[];if(ref)refs.push({blob:ref});if(photo)refs.push({blob:photo.blob});if(look)refs.push({blob:look.blob});const off=refs.length;ppl.forEach(x=>refs.push({blob:x.ref}));const sheets=ppl.length?' Character sheets are attached: '+ppl.map((x,k)=>`image ${off+k+1} = ${x.name}`).join(', ')+'. Draw these people with exactly the faces, hairstyles and outfits of their character sheets, but in the pose and scene described (not the sheet pose).':'';
@@ -431,7 +432,7 @@ async function drawOne(i){const s=st.script,p=s.panels[i];const cast=(s.characte
   if(!url)throw err||{code:'noimage'};
   spent+=perPanel(refs.length);const ab=dataToBlob(url);st.artBlob[i]=ab;st.art[i]=ab?URL.createObjectURL(ab):url;if(st.script&&st.script.panels&&st.script.panels[i])delete st.script.panels[i].figs;if(!st.ref){st.ref=ab;st.refIdx=i}drawScript();drawCost();return url}
 function keyProblem(){const k=$('gkey').value.trim();if(!k)return '';if(/^key_/.test(k))return '이건 Tracking ID(key_...)예요. 비밀 키가 아니에요. OpenAI API Keys 화면에서 "Create new secret key"로 새로 만들고, 뜨는 sk-... 전체를 복사해 넣어 주세요.';if(prov==='openai'&&!/^sk-/.test(k))return 'OpenAI 키는 sk- 로 시작해요. 다시 확인해 주세요.';if(prov==='openai'&&k.length<40)return '키가 너무 짧아요. sk-... 전체를 끝까지 복사했는지 확인해 주세요.';if(prov==='google'&&!/^AIza/.test(k))return 'Gemini 키는 보통 AIza 로 시작해요. 다시 확인해 주세요.';return ''}
-function needKey(){const kp=LOCAL&&keyProblem();if(kp){$('drawmsg').replaceChildren(h('div',{class:'err',text:kp}));$('keycard').scrollIntoView({behavior:'smooth'});$('gkey').focus();return true}if(LOCAL&&$('gkey').value.trim())return false;$('drawmsg').replaceChildren(h('div',{class:'err',text:LOCAL?'맨 위 "그림 AI" 칸에 OpenAI(또는 Gemini) API 키를 먼저 넣어 주세요.':'그림 자동 생성은 이 파일을 내 컴퓨터에서 직접 열었을 때만 돼요.'}));$('drawbox').scrollIntoView({behavior:'smooth',block:'center'});if(LOCAL)setTimeout(()=>{$('keycard').scrollIntoView({behavior:'smooth'});$('gkey').focus()},900);return true}
+function needKey(){const kp=LOCAL&&keyProblem();if(kp){$('drawmsg').replaceChildren(h('div',{class:'err',text:kp}));setKeyOpen(true);$('gkey').focus();return true}if(LOCAL&&$('gkey').value.trim())return false;$('drawmsg').replaceChildren(h('div',{class:'err',text:LOCAL?'오른쪽 위 "설정"을 눌러 "그림 AI" 칸에 OpenAI(또는 Gemini) API 키를 먼저 넣어 주세요.':'그림 자동 생성은 이 파일을 내 컴퓨터에서 직접 열었을 때만 돼요.'}));$('drawbox').scrollIntoView({behavior:'smooth',block:'center'});if(LOCAL)setTimeout(()=>{$('keycard').scrollIntoView({behavior:'smooth'});$('gkey').focus()},900);return true}
 async function drawSingle(i){if(drawing||needKey())return;drawing=true;drawState();$('drawmsg').replaceChildren();busy($('drawmsg'),`컷 ${i+1} 그리는 중이에요… (20초~1분)`);drawScript();
   try{await drawOne(i);$('drawmsg').replaceChildren()}catch(e){$('drawmsg').replaceChildren(h('div',{class:'err',text:`컷 ${i+1}을 그리지 못했어요. `+errText(e)}));$('drawbox').scrollIntoView({behavior:'smooth',block:'center'})}finally{drawing=false;drawState();drawScript()}}
 $('drawAll').addEventListener('click',async()=>{const s=st.script;if(!s||drawing||needKey())return;drawing=true;drawState();drawScript();const bar=$('prog');bar.hidden=false;const fill=bar.firstElementChild;fill.style.width='0';$('drawmsg').replaceChildren();
@@ -667,7 +668,7 @@ async function reloadData(){try{PEOPLE=(await DB.all('people')).filter(p=>p&&p.i
 
 /* 탭 */
 function showTab(v){['make','diary','people'].forEach(n=>{$('v'+n[0].toUpperCase()+n.slice(1)).hidden=n!==v});[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
-  if(v==='diary'){$('dDetail').hidden=true;$('dList').hidden=false;renderDiary()}if(v==='people')renderPeople();if(v==='make')renderFound();if(LOCAL)$('keycard').hidden=v==='diary';window.scrollTo({top:0,behavior:'smooth'})}
+  if(v==='diary'){$('dDetail').hidden=true;$('dList').hidden=false;renderDiary()}if(v==='people')renderPeople();if(v==='make')renderFound();window.scrollTo({top:0,behavior:'smooth'})}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.v)});
 
 /* 컷 수 고르기 */
@@ -765,17 +766,17 @@ $('pSave').addEventListener('click',async()=>{const msg=$('pMsg'),btn=$('pSave')
   if(!name){msg.replaceChildren(h('div',{class:'err',text:'이름을 넣어 주세요. 글에 쓰는 호칭 그대로요 (예: 엄마).'}));return}
   if(PEOPLE.some(p=>p.name===name&&(!pEdit||p.id!==pEdit.id))){msg.replaceChildren(h('div',{class:'err',text:'같은 이름이 이미 있어요. 고치려면 목록에서 "고치기"를 눌러 주세요.'}));return}
   if(!look&&!pPhotoFile&&!(pEdit&&pEdit.ref)){msg.replaceChildren(h('div',{class:'err',text:'사진을 고르거나 생김새를 적어 주세요.'}));return}
-  btn.disabled=true;let photo=null;
+  btn.disabled=true;let photo=null,drawErr=null;
   try{if(pPhotoFile){busy(msg,'사진을 준비하는 중이에요…');photo=(await shrink(pPhotoFile)).blob}
     if(photo&&!look&&aiReady()){busy(msg,'사진에서 생김새를 읽는 중이에요…');try{look=str(parseJSON(await askAI('이 사진 속 인물(또는 동물)을 웹툰 캐릭터로 그리기 위한 생김새 설명을 한국어 1문장으로 써 주세요. 머리 모양과 색, 안경 같은 액세서리, 옷, 체형, 분위기만. 누구인지 알아보려 하지 말 것. 다음 JSON만 출력: {"look":""}',[photo],'quick')).look)}catch(e){}}
     let ref=pEdit&&pEdit.ref instanceof Blob?pEdit.ref:null;const changed=!pEdit||!!photo||look!==(pEdit.look||'')||!ref;
     if(changed&&canDraw()){busy(msg,'기준 그림을 그리는 중이에요… (30초 정도)');const refs=[];if(photo)refs.push({blob:photo});else if(ref)refs.push({blob:ref});
       const style=st.style==='개그툰'?'comedic':st.style==='감성툰'?'soft watercolor':'warm, clean line art, soft colors';
       const prompt=`Character reference sheet for a Korean webtoon (${style}). ONE character only: ${name}${look?' — '+look:''}. Full body, front view, standing, friendly neutral expression, centered on a plain white background. ${photo?'Base the hairstyle, glasses, clothes and overall look on the attached photo, but draw a webtoon character, not a photo.':ref?'The attached image is the current design of this character: keep the same character and art style, but apply the description above.':''} Do NOT draw any text, letters or labels.`;
-      let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,refs)}catch(e){err=e}}if(!url)throw err||{code:'noimage'};spent+=perPanel(refs.length);ref=dataToBlob(url)||ref}
+      let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,refs)}catch(e){err=e;console.error('[하루툰] 기준 그림 실패',e)}}if(url){spent+=perPanel(refs.length);ref=dataToBlob(url)||ref}else drawErr=err||{code:'noimage'}}
     const id=pEdit?pEdit.id:'p'+Date.now();await DB.put('people',id,{id,name,look,ref,created:pEdit&&pEdit.created||Date.now(),updated:Date.now()});
-    photo=null;await reloadData();resetPForm();renderPeople();renderFound();msg.replaceChildren(h('p',{class:'note',text:`'${name}'을(를) 인물 사전에 저장했어요.`+(ref?' 다음 웹툰부터 이 모습으로 그려요.':'')+(changed&&!canDraw()?' 그림 AI 키가 없어서 기준 그림은 만들지 않았어요.':'')}))}
-  catch(e){msg.replaceChildren(h('div',{class:'err',text:'저장하지 못했어요. '+(e&&e.code==='ghttp'||e&&e.code==='noimage'?errText(e):'다시 눌러 주세요.')}))}
+    photo=null;await reloadData();resetPForm();renderPeople();renderFound();msg.replaceChildren(h('p',{class:'note',text:`'${name}'을(를) 인물 사전에 저장했어요.`+(ref?' 다음 웹툰부터 이 모습으로 그려요.':'')+(changed&&!canDraw()?' 그림 AI 키가 없어서 기준 그림은 만들지 않았어요.':'')}),drawErr?h('div',{class:'err',text:'다만 기준 그림은 그리지 못했어요. '+whyErr(drawErr)+' 이름·생김새는 저장됐으니, 목록에서 "고치기" → 저장을 누르면 다시 그려요.'}):'')}
+  catch(e){console.error('[하루툰] 인물 저장 실패',e);msg.replaceChildren(h('div',{class:'err',text:'저장하지 못했어요. '+whyErr(e)}))}
   finally{photo=null;pPhotoFile=null;setPPhoto(null);btn.disabled=false}});
 
 $('gkey').addEventListener('input',()=>{if(!$('vPeople').hidden)renderPeople()});
@@ -851,6 +852,14 @@ function renderShareMake(){const el=$('shareMake');if(!el)return;const e=DIARY.f
   const k=fkey(e,'');if(el.dataset.k===k)return;el.dataset.k=k;el.replaceChildren(shareBox(e))}
 
 (async()=>{await reloadData();try{const d=await IDB.get();if(d&&d.script)RESUME=d}catch(x){}renderFound();renderShareMake();showTab('diary')})();
+
+/* 설정(API 키) 접기 */
+function setKeyOpen(o){const c=$('keycard');c.hidden=!o;$('setBtn').setAttribute('aria-expanded',String(o));if(o){window.scrollTo({top:0,behavior:'smooth'});setTimeout(()=>{try{(!$('key').value.trim()?$('key'):$('gkey')).focus({preventScroll:true})}catch(x){}},250)}}
+function keyDot(){const ok=!!$('key').value.trim();$('setDot').classList.toggle('ok',ok);$('setBtn').title=ok?'키가 들어 있어요':'키를 넣어 주세요'}
+$('setBtn').addEventListener('click',()=>setKeyOpen($('keycard').hidden));
+$('keyClose').addEventListener('click',()=>{setKeyOpen(false);$('setBtn').focus()});
+['key','gkey'].forEach(id=>$(id).addEventListener('input',keyDot));
+if(LOCAL){$('setBtn').hidden=false;keyDot();setKeyOpen(!$('key').value.trim())}
 
 }
 </script>
