@@ -35,7 +35,7 @@ p.lead{margin:0 0 20px;color:var(--sub)}
 .strip button{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
 label.f{display:block;font-size:14px;font-weight:700;margin:16px 0 6px}
 input[type=text],textarea{width:100%;font-size:16px;line-height:1.5;font-family:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
-textarea{min-height:84px;resize:vertical}
+textarea{min-height:84px;resize:vertical}textarea.story{min-height:130px}.pic.nophoto{display:grid;place-items:center;background:repeating-linear-gradient(-45deg,var(--soft) 0 14px,var(--bg) 14px 28px)}.pic.nophoto .scn{max-width:80%;text-align:center;font-size:14px;color:var(--sub);padding:12px}
 input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
 .chips{display:flex;flex-wrap:wrap;gap:8px}
 .chip{border:0;border-radius:999px;padding:10px 16px;min-height:44px;font:inherit;font-size:14px;background:var(--soft);color:var(--ink);cursor:pointer}
@@ -113,21 +113,26 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
     <p class="note" style="margin:6px 0 0">키 발급: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · 사용 한도 설정: <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener">OpenAI 한도</a></p>
   </div>
   <div class="steps" id="steps"><div class="on"></div><div></div><div></div><div></div></div>
-  <div class="stepname" id="stepname">1 / 4 · 사진 고르기</div>
+  <div class="stepname" id="stepname">1 / 4 · 오늘 이야기</div>
 
   <!-- 1. 사진 -->
   <section id="s1">
-    <h1>웹툰으로 남길 사진을 골라 주세요</h1>
-    <p class="lead">여행 한 번, 생일 하루처럼 한 가지 이야기의 사진 4~12장이 가장 좋아요.</p>
-    <label class="drop" id="drop" for="files"><strong>사진 올리기</strong><span>눌러서 고르거나 여기로 끌어다 놓기</span></label>
+    <h1>오늘 하루를 웹툰으로 만들어요</h1>
+    <p class="lead">글, 말, 사진 중 있는 것만 주세요. 사진이 없는 장면은 글을 보고 그려요.</p>
+    <label class="f" for="story" style="margin-top:0">오늘 있었던 일</label>
+    <div class="qin"><textarea id="story" class="story" placeholder="예: 아침에 늦잠을 잤다. 커피 마시고 강아지랑 산책했는데 날씨가 생각보다 좋았다. 저녁엔 친구랑 떡볶이 먹으면서 수다 떨었다."></textarea><button class="mic" id="storyMic" aria-label="말로 들려주기" hidden></button></div>
+    <p class="note" id="storyNote" style="margin:6px 0 0">편하게 쓰거나, 노란 마이크를 누르고 말해 주세요. 없었던 일은 지어내지 않아요.</p>
+    <label class="f">사진 (선택)</label>
+    <label class="drop" id="drop" for="files"><strong>사진 올리기</strong><span>눌러서 고르거나 여기로 끌어다 놓기 · 최대 12장</span></label>
     <input type="file" id="files" accept="image/*,.heic,.heif" multiple hidden>
     <div class="strip" id="strip"></div>
-    <label class="f" for="title">이 기간을 뭐라고 부를까요?</label>
-    <input type="text" id="title" placeholder="예: 제주 가족여행">
+    <label class="f" for="title">제목 (선택)</label>
+    <input type="text" id="title" placeholder="예: 늦잠 잔 토요일">
     <label class="f">어떤 느낌으로 그릴까요?</label>
     <div class="chips" id="styles"><button class="chip" aria-pressed="true">따뜻한 일상툰</button><button class="chip" aria-pressed="false">개그툰</button><button class="chip" aria-pressed="false">감성툰</button></div>
-    <p class="note" style="margin-top:14px">사진은 대본 쓰기와 그림 그리기를 위해 AI 회사로 보내져요. 이어서 할 수 있도록 이 브라우저 안에만 자동 저장되고, 하루툰 서버에는 올라가지 않아요.</p>
-    <button class="btn" id="go1" disabled>AI에게 보여 주기</button>
+    <p class="note" style="margin-top:14px">글과 사진은 대본 쓰기와 그림 그리기를 위해 AI 회사로 보내져요. 말로 하기는 브라우저의 받아쓰기 기능을 써요(크롬은 구글 음성 인식을 거쳐요). 이어서 할 수 있도록 이 브라우저 안에만 자동 저장되고, 하루툰 서버에는 올라가지 않아요.</p>
+    <button class="btn" id="goFast" disabled>바로 웹툰 만들기</button>
+    <button class="btn ghost" id="go1" disabled style="margin-top:10px">AI가 몇 가지 물어보고 만들기</button>
     <div class="loadrow"><label class="mini file">저장해 둔 작업 불러오기<input type="file" id="loadFile" accept=".json,application/json" aria-label="저장해 둔 작업 파일 불러오기"></label></div>
     <div id="e1"></div>
   </section>
@@ -138,7 +143,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
     <p class="lead">한두 마디면 충분해요. 말로 하셔도 돼요.</p>
     <div class="ai" id="summary"></div>
     <div id="qs"></div>
-    <div class="row"><button class="btn ghost" id="back2">사진 다시 고르기</button><button class="btn" id="go2">웹툰 대본 만들기</button></div>
+    <div class="row"><button class="btn ghost" id="back2">처음으로</button><button class="btn" id="go2">웹툰 대본 만들기</button></div>
     <div id="e2"></div>
   </section>
 
@@ -201,8 +206,8 @@ async function askAI(prompt,images,tier){
 const stopDict=()=>{if(!dict)return;try{Promise.resolve(dict.stop()).catch(()=>{})}catch(e){}};
 use('dictation').then(d=>{if(!d)return;dict=d;try{d.onPartial(({text})=>{if(activeTa)activeTa.dataset.partial=text||''});d.onFinal(({text})=>{if(activeTa&&text){activeTa.value=(activeTa.value+' '+text).trim();}});d.onState(({state})=>{document.querySelectorAll('.mic').forEach(m=>m.classList.toggle('live',state==='listening'&&m._ta===activeTa))});document.querySelectorAll('.mic').forEach(m=>m.hidden=false)}catch(e){dict=null}});
 
-const names=['사진 고르기','이야기 들려주기','웹툰 대본','움직이는 미리보기'];
-function go(n){['s1','s2','s3','s4'].forEach((s,i)=>$(s).hidden=i!==n-1);[...$('steps').children].forEach((d,i)=>d.classList.toggle('on',i<n));$('stepname').textContent=n+' / 4 · '+names[n-1];window.scrollTo({top:0,behavior:'smooth'});if(n!==4)clearTimeout(timer);if(n!==2)stopDict()}
+const names=['오늘 이야기','이야기 들려주기','웹툰 대본','움직이는 미리보기'];
+function go(n){if(rec){try{rec.stop()}catch(e){}}['s1','s2','s3','s4'].forEach((s,i)=>$(s).hidden=i!==n-1);[...$('steps').children].forEach((d,i)=>d.classList.toggle('on',i<n));$('stepname').textContent=n+' / 4 · '+names[n-1];window.scrollTo({top:0,behavior:'smooth'});if(n!==4)clearTimeout(timer);if(n!==2)stopDict()}
 function busy(where,msg){where.replaceChildren(h('div',{class:'wait'},h('div',{class:'dot'}),h('div',{text:msg})))}
 function fail(where,e){if(e&&(e.code==='nokey'||e.code==='http'||e instanceof TypeError)){const m=e.code==='nokey'?'위쪽에 Anthropic API 키를 먼저 넣어 주세요.':e.code==='http'?(e.status===401?'Anthropic API 키가 맞지 않아요.':'AI 서버 오류('+e.status+')가 났어요. 잠시 뒤 다시 시도해 주세요.'):'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';where.replaceChildren(h('div',{class:'err',text:m}));return}const m=e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요. 다시 누르면 허용 창이 떠요.':e&&e.code==='rate_limited'?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 답변을 읽지 못했어요. 한 번 더 눌러 주세요.';where.replaceChildren(h('div',{class:'err',text:m}))}
 function parseJSON(t){t=typeof t==='string'?t:'';const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};let o;try{o=JSON.parse(t.slice(a,b+1))}catch(e){throw {code:'parse'}}if(!o||typeof o!=='object'||Array.isArray(o))throw {code:'parse'};return o}
@@ -224,7 +229,10 @@ async function add(files){const list=[...files];if(!list.length){$('e1').replace
   for(const f of imgsIn){if(st.photos.length>=12){full++;continue}try{st.photos.push(await shrink(f));drawStrip()}catch(e){bad++;if(isHeic(f))heicBad++}}
   drawStrip();const m=[];if(skip)m.push(skip+'개는 사진 파일이 아니어서 뺐어요.');if(heicBad)m.push('아이폰 사진(HEIC) '+heicBad+'장을 열지 못했어요. 인터넷 연결을 확인하거나, 아이폰 설정 > 카메라 > 포맷에서 "높은 호환성"을 고르거나, JPG로 바꿔서 올려 주세요.');if(bad-heicBad)m.push((bad-heicBad)+'장은 열 수 없는 사진이에요. JPG나 PNG로 바꿔서 올려 주세요.');if(full)m.push('사진은 12장까지만 올릴 수 있어서 '+full+'장은 뺐어요.');
   $('e1').replaceChildren(...(m.length?[h('div',{class:'err',text:m.join(' ')})]:[]))}
-function drawStrip(){$('strip').replaceChildren(...st.photos.map((p,i)=>h('figure',{},h('img',{src:p.url,alt:'사진 '+(i+1)}),h('figcaption',{text:String(i+1)}),h('button',{'aria-label':'사진 '+(i+1)+' 빼기',text:'×',onclick:()=>{st.photos.splice(i,1);drawStrip()}}))));$('go1').disabled=st.photos.length<1}
+function drawStrip(){$('strip').replaceChildren(...st.photos.map((p,i)=>h('figure',{},h('img',{src:p.url,alt:'사진 '+(i+1)}),h('figcaption',{text:String(i+1)}),h('button',{'aria-label':'사진 '+(i+1)+' 빼기',text:'×',onclick:()=>{st.photos.splice(i,1);drawStrip()}}))));updateGo()}
+function updateGo(){const ok=st.photos.length>0||$('story').value.trim().length>=5;$('go1').disabled=!ok;$('goFast').disabled=!ok}
+queueMicrotask(()=>{const sm=$('storyMic');sm.innerHTML=MIC;sm._ta=$('story');sm.hidden=!hasMic();sm.addEventListener('click',e=>{e.preventDefault();toggleMic(sm,$('story'))});if(!hasMic())$('storyNote').textContent='편하게 써 주세요. 없었던 일은 지어내지 않아요. (말로 하기는 크롬·사파리에서 돼요)'});
+$('story').addEventListener('input',()=>{updateGo();autosaveDraft()});
 $('files').addEventListener('change',e=>{add(e.target.files);e.target.value=''});
 const drop=$('drop');['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));['dragleave','drop'].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove('over')));drop.addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files)});
 $('styles').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',c===b));st.style=b.textContent});
@@ -232,49 +240,63 @@ $('styles').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b
 async function imgs(){if(LOCAL)return st.photos.slice(0,12).map(p=>p.blob);let lim=null;try{lim=await sample.limits()}catch(e){}if(!lim||!lim.images)return [];const n=typeof lim.images==='number'?lim.images:12;return st.photos.slice(0,n).map(p=>p.blob)}
 
 /* 1 → 2: 분석 */
-$('go1').addEventListener('click',async()=>{if(!aiReady()){$('e1').replaceChildren(h('div',{class:sampleReady?'err':'wait',text:sampleReady?NOAI:'AI를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.'}));return}busy($('e1'),'사진을 살펴보는 중이에요… (20초 정도)');$('go1').disabled=true;
+$('go1').addEventListener('click',async()=>{if(!aiReady()){$('e1').replaceChildren(h('div',{class:sampleReady?'err':'wait',text:sampleReady?NOAI:'AI를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.'}));return}busy($('e1'),st.photos.length?'사진과 이야기를 살펴보는 중이에요… (20초 정도)':'이야기를 읽는 중이에요… (20초 정도)');$('go1').disabled=true;$('goFast').disabled=true;
   try{const images=await imgs();
-    const prompt=`당신은 가족의 일상을 웹툰으로 만들어 주는 서비스의 작가입니다. 사용자가 "${$('title').value||'이름 없는 기간'}"이라는 기간의 사진 ${st.photos.length}장을 올렸습니다(순서대로 1번부터).${images.length?'':' 이미지는 전달되지 않았으니 일반적인 질문을 만드세요.'}
-사진을 보고 다음 JSON만 출력하세요. 설명 문장 금지.
-{"summary":"사진에서 보이는 이야기를 친근한 존댓말 2문장으로","people":"사진에 자주 나오는 사람 수와 특징(얼굴 묘사는 옷·머리 정도로만)","questions":["웹툰 대사와 감정선을 살릴 질문 3개. 구체적인 사진 장면을 언급하고, 한두 마디로 답할 수 있게"]}`;
+    const story=$('story').value.trim();
+    const prompt=`당신은 사용자의 일상을 웹툰으로 만들어 주는 서비스의 작가입니다. 제목: "${$('title').value||'제목 없음'}". 사용자가 사진 ${st.photos.length}장${st.photos.length?'(순서대로 1번부터)':''}을 올렸습니다.${st.photos.length&&!images.length?' 이미지는 전달되지 않았습니다.':''}
+사용자가 쓴(또는 말한) 오늘 이야기: ${story||'(없음)'}
+사진과 이야기를 보고, 이야기에 빠진 부분(대사, 감정, 사진 없는 장면의 모습)을 채울 질문을 만드세요. 다음 JSON만 출력하세요. 설명 문장 금지.
+{"summary":"사진과 이야기에서 보이는 하루를 친근한 존댓말 2문장으로","people":"등장하는 사람 수와 특징(얼굴 묘사는 옷·머리 정도로만, 모르면 빈 문자열)","questions":["웹툰 대사와 감정선을 살릴 질문 3개. 구체적인 사진 장면을 언급하고, 한두 마디로 답할 수 있게"]}`;
     const an=parseJSON(await askAI(prompt,images));
     an.summary=str(an.summary);an.people=str(an.people);an.questions=arr(an.questions).map(str).filter(Boolean).slice(0,3);if(!an.questions.length)an.questions=QDEF.slice();
     st.analysis=an;st.answers=[];activeTa=null;
     $('summary').textContent=(an.summary+(an.people?' '+an.people:'')).trim()||'사진을 잘 받았어요. 몇 가지만 여쭤볼게요.';
     buildQs();
-    $('e1').replaceChildren();go(2)}catch(e){fail($('e1'),e)}finally{$('go1').disabled=st.photos.length<1}});
+    $('e1').replaceChildren();go(2)}catch(e){fail($('e1'),e)}finally{updateGo()}});
+$('goFast').addEventListener('click',async()=>{if(!aiReady()){$('e1').replaceChildren(h('div',{class:sampleReady?'err':'wait',text:sampleReady?NOAI:'AI를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.'}));return}
+  st.analysis=null;st.answers=[];$('go1').disabled=true;$('goFast').disabled=true;try{await makeScript($('e1'))}finally{updateGo()}});
 
-function buildQs(){$('qs').replaceChildren(...st.analysis.questions.map((q,i)=>{const ta=h('textarea',{id:'a'+i,'aria-label':q,placeholder:'예: 해 보러 갔는데 구름 때문에 못 봤어요'});ta.value=st.answers[i]||'';const mic=h('button',{class:'mic','aria-label':'말로 답하기'});mic.innerHTML=MIC;mic._ta=ta;mic.hidden=!dict;mic.addEventListener('click',()=>toggleMic(mic,ta));return h('div',{class:'q'},h('div',{class:'qt',text:(i+1)+'. '+q}),h('div',{class:'qin'},ta,mic))}));}
-function toggleMic(btn,ta){if(!dict)return;if(document.querySelector('.mic.live')){stopDict();return}activeTa=ta;try{Promise.resolve(dict.start()).catch(e=>{if(e&&e.code==='not_granted')document.querySelectorAll('.mic').forEach(m=>m.hidden=true)})}catch(e){}}
+function buildQs(){$('qs').replaceChildren(...st.analysis.questions.map((q,i)=>{const ta=h('textarea',{id:'a'+i,'aria-label':q,placeholder:'예: 해 보러 갔는데 구름 때문에 못 봤어요'});ta.value=st.answers[i]||'';const mic=micBtn(ta);return h('div',{class:'q'},h('div',{class:'qt',text:(i+1)+'. '+q}),h('div',{class:'qin'},ta,mic))}));}
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
+const hasMic=()=>!!dict||!!SR;
+function srToggle(btn,ta){if(rec){try{rec.stop()}catch(e){}return}let r;try{r=new SR()}catch(e){return}rec=r;r.lang='ko-KR';r.continuous=true;r.interimResults=true;const base=ta.value.trim();let fin='';
+  r.onresult=ev=>{let inter='';for(let k=ev.resultIndex;k<ev.results.length;k++){const x=ev.results[k];if(x.isFinal)fin+=x[0].transcript+' ';else inter+=x[0].transcript}ta.value=(base+' '+fin+inter).trim();ta.dispatchEvent(new Event('input'))};
+  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){const n=$('storyNote');if(n)n.textContent='마이크 사용이 막혀 있어요. 주소창 왼쪽 자물쇠 아이콘에서 마이크를 허용해 주세요.'}};
+  r.onend=()=>{rec=null;btn.classList.remove('live')};
+  try{r.start();btn.classList.add('live')}catch(e){rec=null}}
+function micBtn(ta,label){const m=h('button',{class:'mic','aria-label':label||'말로 답하기'});m.innerHTML=MIC;m._ta=ta;m.hidden=!hasMic();m.addEventListener('click',e=>{e.preventDefault();toggleMic(m,ta)});return m}
+function toggleMic(btn,ta){if(!dict){if(SR)srToggle(btn,ta);return}if(document.querySelector('.mic.live')){stopDict();return}activeTa=ta;try{Promise.resolve(dict.start()).catch(e=>{if(e&&e.code==='not_granted')document.querySelectorAll('.mic').forEach(m=>m.hidden=true)})}catch(e){}}
 
 /* 2 → 3: 대본 */
 $('back2').addEventListener('click',()=>go(1));
-$('go2').addEventListener('click',makeScript);
-async function makeScript(){if(!aiReady()||!st.analysis)return;stopDict();st.answers=st.analysis.questions.map((_,i)=>($('a'+i)||{}).value||'');
-  busy($('e2'),'웹툰 대본을 쓰는 중이에요… (30초 정도)');$('go2').disabled=true;
-  try{const images=await imgs();
-    const qa=st.analysis.questions.map((q,i)=>`Q${i+1}. ${q}\nA${i+1}. ${st.answers[i]||'(답 없음)'}`).join('\n');
-    const prompt=`당신은 한국식 세로 스크롤 일상 웹툰 작가입니다. 아래 사진(1번부터 순서대로)과 사용자의 답변으로 한 편을 씁니다.
-기간 이름: ${$('title').value||'이름 없는 기간'} / 그림 느낌: ${st.style}
-사진 요약: ${st.analysis.summary||'(없음)'}
-사용자 답변:
+$('go2').addEventListener('click',()=>makeScript($('e2')));
+async function makeScript(where){if(!aiReady())return;stopDict();if(rec){try{rec.stop()}catch(e){}}if(st.analysis)st.answers=st.analysis.questions.map((_,i)=>($('a'+i)||{}).value||'');
+  busy(where,'웹툰 대본을 쓰는 중이에요… (30초 정도)');$('go2').disabled=true;
+  try{const images=await imgs();const story=$('story').value.trim();const np=st.photos.length;
+    const qa=st.analysis?st.analysis.questions.map((q,i)=>`Q${i+1}. ${q}\nA${i+1}. ${st.answers[i]||'(답 없음)'}`).join('\n'):'(질문 없이 바로 만들기)';
+    const prompt=`당신은 한국식 세로 스크롤 일상 웹툰 작가입니다. 사용자의 오늘 이야기(글 또는 말)와 사진 ${np}장${np?'(1번부터 순서대로)':''}으로 한 편을 씁니다.
+제목: ${$('title').value||'(없음, 지어 주세요)'} / 그림 느낌: ${st.style}
+사용자가 쓴 오늘 이야기: ${story||'(없음)'}
+${st.analysis?'사진 요약: '+(st.analysis.summary||'(없음)')+'\n':''}사용자 답변:
 ${qa}
-규칙: 컷은 6개. 기승전결이 있고 마지막 컷은 따뜻한 한 줄 내레이션. 대사는 짧고 한국어 말맛을 살림. 실제 있었던 일만 바탕으로 과장은 귀엽게. 가장 감정이 큰 컷 하나를 star:true(명장면). 각 컷에 가장 가까운 원본 사진 번호 photo(1부터). image_prompt는 그림 AI에 넣을 영어 프롬프트로, 등장인물 외형을 매번 똑같이 반복해서 캐릭터가 일관되게 하고 "Korean webtoon style, ${st.style==='개그툰'?'comedic, exaggerated expressions':st.style==='감성툰'?'soft watercolor, emotional lighting':'warm, clean line art, soft colors'}, no text"를 포함.
+규칙: 컷은 이야기 양에 맞춰 4~8개(보통 6개). 기승전결이 있고 마지막 컷은 따뜻한 한 줄 내레이션. 대사는 짧고 한국어 말맛을 살림. 사건은 사용자의 글·답변·사진에 있는 것만 쓰고, 없었던 사건·장소·사람은 지어내지 않음(대사와 표정은 분위기에 맞게 귀엽게 각색 가능). 가장 감정이 큰 컷 하나를 star:true(명장면). 각 컷에 그 장면과 맞는 원본 사진이 있으면 그 번호를 photo(1부터)로, 맞는 사진이 없으면 photo:0(글을 보고 새로 그림). 사진을 억지로 끼워 맞추지 말 것. 사진이 없거나 부족해도 글에 나온 장면은 빠뜨리지 말 것. 등장인물 외형은 사진에서 가져오고, 사진이 없으면 이야기에 맞게 정해서 모든 컷에서 똑같이 유지. image_prompt는 그림 AI에 넣을 영어 프롬프트로, 등장인물 외형을 매번 똑같이 반복해서 캐릭터가 일관되게 하고 "Korean webtoon style, ${st.style==='개그툰'?'comedic, exaggerated expressions':st.style==='감성툰'?'soft watercolor, emotional lighting':'warm, clean line art, soft colors'}, no text"를 포함.
 다음 JSON만 출력:
 {"title":"에피소드 제목","logline":"한 줄 소개","characters":[{"name":"호칭(나, 엄마 등)","look":"그림용 외형 설명(한국어)"}],"panels":[{"scene":"장면 설명","narration":"내레이션 또는 빈 문자열","lines":[{"who":"이름","text":"대사"}],"photo":1,"star":false,"image_prompt":"..."}]}`;
     const sc=parseJSON(await askAI(prompt,images,'complex'));
     sc.title=str(sc.title);sc.logline=str(sc.logline);
     sc.characters=arr(sc.characters).filter(c=>c&&typeof c==='object').map(c=>({name:str(c.name),look:str(c.look)}));
-    sc.panels=arr(sc.panels).filter(p=>p&&typeof p==='object').map(p=>({scene:str(p.scene),narration:str(p.narration),lines:arr(p.lines).filter(l=>l&&typeof l==='object').map(l=>({who:str(l.who),text:str(l.text)})),photo:Math.max(1,parseInt(p.photo,10)||1),star:p.star===true||p.star==='true',image_prompt:str(p.image_prompt)}));
+    sc.panels=arr(sc.panels).filter(p=>p&&typeof p==='object').map(p=>({scene:str(p.scene),narration:str(p.narration),lines:arr(p.lines).filter(l=>l&&typeof l==='object').map(l=>({who:str(l.who),text:str(l.text)})),photo:Math.min(np,Math.max(0,parseInt(p.photo,10)||0)),star:p.star===true||p.star==='true',image_prompt:str(p.image_prompt)}));
     if(!sc.panels.length)throw {code:'parse'};
-    st.script=sc;st.art={};st.artBlob={};st.ref=null;st.refIdx=-1;$('back3').hidden=false;drawScript();drawState();$('e2').replaceChildren();go(3)}catch(e){fail($('e2'),e)}finally{$('go2').disabled=false}}
+    st.script=sc;st.art={};st.artBlob={};st.ref=null;st.refIdx=-1;backLabel();drawScript();drawState();where.replaceChildren();go(3)}catch(e){fail(where,e)}finally{$('go2').disabled=false}}
+function backLabel(){$('back3').hidden=false;$('back3').textContent=st.analysis?'답변 고쳐서 다시 만들기':'이야기 고쳐서 다시 만들기'}
 
-function picFor(p,i,cls){const art=st.art[i];const src=art||(st.photos[(p.photo||1)-1]||st.photos[0]||{}).url;const box=h('div',{class:cls||'pic'});if(src)box.append(h('img',{class:art?'bg':'bg src',src,alt:''}));return box}
+const photoOf=p=>p&&p.photo>0?st.photos[p.photo-1]||null:null;
+function picFor(p,i,cls){const art=st.art[i];const ph=photoOf(p);const src=art||(ph&&ph.url);const box=h('div',{class:(cls||'pic')+(src?'':' nophoto')});if(src)box.append(h('img',{class:art?'bg':'bg src',src,alt:''}));else box.append(h('div',{class:'scn',text:'사진 없는 장면 · '+(p.scene||'글을 보고 그려요')}));return box}
 const cls=b=>b.classList.contains('sl');
 function overlay(box,p,i){const ln=(p.lines||[])[0];if(ln&&ln.text)box.append(h('div',{class:'bub',style:'left:10px;top:'+(cls(box)?'64px':'44px'),text:ln.text}));const ln2=(p.lines||[])[1];if(ln2&&ln2.text)box.append(h('div',{class:'bub',style:'right:10px;top:'+(cls(box)?'150px':'120px'),text:ln2.text}));if(p.narration)box.append(h('div',{class:'narr',text:p.narration}))}
 function drawScript(){autosave();const s=st.script;$('ttl').textContent=s.title||'제목 없는 에피소드';$('logline').textContent=s.logline||'';
   $('cast').replaceChildren(h('div',{style:'font-weight:700;margin-bottom:6px',text:'등장인물'}),...(s.characters||[]).map(c=>h('div',{class:'note'},h('b',{text:c.name+' · '}),document.createTextNode(c.look||''))));
-  $('panels').replaceChildren(...(s.panels||[]).map((p,i)=>{const box=picFor(p,i);box.append(h('div',{class:'pnum',text:'컷 '+(i+1)}));box.append(h('div',{class:'badge'+(p.star?' star':''),text:p.star?'명장면 · AI 영상 후보':st.art[i]?'그림 완료':'원본 사진 · 그림 대기'}));overlay(box,p,i);
+  $('panels').replaceChildren(...(s.panels||[]).map((p,i)=>{const box=picFor(p,i);box.append(h('div',{class:'pnum',text:'컷 '+(i+1)}));box.append(h('div',{class:'badge'+(p.star?' star':''),text:(p.star?'명장면 · ':'')+(st.art[i]?'그림 완료':photoOf(p)?'사진 참고 · 그림 대기':'글로 그릴 장면 · 그림 대기')}));overlay(box,p,i);
     const prm=h('div',{class:'prompt',text:p.image_prompt||''});
     const up=h('label',{class:'mini file'},document.createTextNode('그림 올리기'),h('input',{type:'file',accept:'image/*','aria-label':'컷 '+(i+1)+' 그림 올리기'}));
     up.querySelector('input').addEventListener('change',e=>{const f=e.target.files[0];if(f){st.art[i]=URL.createObjectURL(f);st.artBlob[i]=f;drawScript()}});
@@ -313,7 +335,7 @@ const KS={k:'harutoon.keys',read(){try{const v=JSON.parse(localStorage.getItem(t
   show(head,off){if(off)return this.status(head,true);const v=this.read()||{img:{}},n=v.img||{},parts=[];if(v.anthropic)parts.push('Anthropic 키');if(n.openai)parts.push('OpenAI 키');if(n.google)parts.push('Gemini 키');
     this.status(head+' · '+(parts.length?parts.map(x=>x+' ✓').join(' · '):'아직 넣은 키가 없어요')+' · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'}))},
   clear(){try{localStorage.removeItem(this.k)}catch(e){}$('forget').hidden=true;this.status('기억한 키를 이 기기에서 지웠어요',true)}};
-function drawState(){drawQual();drawCost();const has=LOCAL&&$('gkey').value.trim();$('drawnote').textContent=!LOCAL?'그림 자동 생성은 내 컴퓨터에서 연 파일에서만 돼요. 이 화면에서는 그림 주문서를 복사해 그림 AI에 넣어 주세요.':has?'컷마다 원본 사진을 참고해 그리고, 첫 컷 그림을 기준으로 인물과 그림체를 맞춰요. 1~3분 걸려요.':'위쪽에 그림 AI 키를 넣으면 이 버튼이 켜져요.';$('drawAll').disabled=drawing}
+function drawState(){drawQual();drawCost();const has=LOCAL&&$('gkey').value.trim();$('drawnote').textContent=!LOCAL?'그림 자동 생성은 내 컴퓨터에서 연 파일에서만 돼요. 이 화면에서는 그림 주문서를 복사해 그림 AI에 넣어 주세요.':has?'사진이 있는 컷은 사진을 참고하고, 사진 없는 컷은 글을 보고 그려요. 먼저 그린 컷을 기준으로 인물과 그림체를 맞춰요. 1~3분 걸려요.':'위쪽에 그림 AI 키를 넣으면 이 버튼이 켜져요.';$('drawAll').disabled=drawing}
 async function genImage(prompt,refs){const key=$('gkey').value.trim();let res;
   if(prov==='openai'){if(!refs.length){res=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model:TIERS.openai.model,prompt,size:'1536x1024',quality:tier().id,n:1})})}
     else{const fd=new FormData();fd.append('model',TIERS.openai.model);fd.append('prompt',prompt);fd.append('size','1536x1024');fd.append('quality',tier().id);refs.forEach((r,k)=>fd.append('image[]',r.blob,'ref'+k+'.png'));res=await fetch('https://api.openai.com/v1/images/edits',{method:'POST',headers:{'authorization':'Bearer '+key},body:fd})}
@@ -323,8 +345,9 @@ async function genImage(prompt,refs){const key=$('gkey').value.trim();let res;
   if(!res.ok)throw {code:'ghttp',status:res.status};const j=await res.json();const ps=(((j.candidates||[])[0]||{}).content||{}).parts||[];const im=ps.find(p=>p.inlineData||p.inline_data);if(!im)throw {code:'noimage'};const d=im.inlineData||im.inline_data;return 'data:'+(d.mimeType||d.mime_type||'image/png')+';base64,'+d.data}
 function errText(e){if(e&&e.code==='ghttp')return e.status===401?'그림 AI 키가 맞지 않아요.':e.status===429?'사용량 한도에 걸렸어요. 잠시 뒤 다시 눌러 주세요.':e.status===403&&prov==='openai'?'OpenAI 조직 인증(Verify Organization)이 끝났는지, 크레딧이 남았는지 확인해 주세요.':e.status===400||e.status===403?'키 권한이나 결제(크레딧) 상태를 확인해 주세요. 사진 내용 때문에 거절됐을 수도 있어요.':`오류 ${e.status}가 났어요.`;if(e&&e.code==='noimage')return 'AI가 그림 대신 글만 보냈어요. 다시 눌러 주세요.';return '인터넷 연결을 확인해 주세요.'}
 async function drawOne(i){const s=st.script,p=s.panels[i];const cast=(s.characters||[]).map(c=>c.name+': '+c.look).join('; ');
-  const photo=st.photos[(p.photo||1)-1]||st.photos[0];const ref=st.ref&&st.refIdx!==i?st.ref:null;const refs=[];if(ref)refs.push({blob:ref});if(photo)refs.push({blob:photo.blob});
-  const prompt=`${p.image_prompt}\nCharacters (keep identical in every panel): ${cast}.\nRedraw the attached real photo as a Korean webtoon illustration panel: keep the people, setting and mood, but in webtoon art style. ${ref?'The FIRST attached image is the reference panel: keep exactly the same character designs, faces, hairstyles, outfits and art style as it.':''}\nLandscape frame. Do NOT draw any text, letters, captions or speech bubbles.`;
+  const photo=photoOf(p);const ref=st.ref&&st.refIdx!==i?st.ref:null;const look=!photo&&!ref&&st.photos[0]?st.photos[0]:null;const refs=[];if(ref)refs.push({blob:ref});if(photo)refs.push({blob:photo.blob});if(look)refs.push({blob:look.blob});
+  const how=photo?'Redraw the attached real photo as a Korean webtoon illustration panel: keep the people, setting and mood, but in webtoon art style.':`There is no photo of this moment. Draw this scene as a Korean webtoon illustration panel from the description: ${p.scene}.${look?' The attached photo shows only what the people look like: keep their faces, hair and clothes, but draw the described scene, NOT the scene in the photo.':''}`;
+  const prompt=`${p.image_prompt}\nCharacters (keep identical in every panel): ${cast}.\n${how} ${ref?'The FIRST attached image is the reference panel: keep exactly the same character designs, faces, hairstyles, outfits and art style as it.':''}\nLandscape frame. Do NOT draw any text, letters, captions or speech bubbles.`;
   let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,refs)}catch(e){err=e}}
   if(!url)throw err||{code:'noimage'};
   spent+=perPanel(refs.length);const ab=dataToBlob(url);st.artBlob[i]=ab;st.art[i]=ab?URL.createObjectURL(ab):url;if(!st.ref){st.ref=ab;st.refIdx=i}drawScript();drawCost();return url}
@@ -333,7 +356,7 @@ function needKey(){const kp=LOCAL&&keyProblem();if(kp){$('drawmsg').replaceChild
 async function drawSingle(i){if(drawing||needKey())return;drawing=true;drawState();$('drawmsg').replaceChildren();busy($('drawmsg'),`컷 ${i+1} 그리는 중이에요… (20초~1분)`);drawScript();
   try{await drawOne(i);$('drawmsg').replaceChildren()}catch(e){$('drawmsg').replaceChildren(h('div',{class:'err',text:`컷 ${i+1}을 그리지 못했어요. `+errText(e)}));$('drawbox').scrollIntoView({behavior:'smooth',block:'center'})}finally{drawing=false;drawState();drawScript()}}
 $('drawAll').addEventListener('click',async()=>{const s=st.script;if(!s||drawing||needKey())return;drawing=true;drawState();drawScript();const bar=$('prog');bar.hidden=false;const fill=bar.firstElementChild;fill.style.width='0';$('drawmsg').replaceChildren();
-  let ok=0;const errs=[];const todo=s.panels.map((_,i)=>i).filter(i=>!st.art[i]);const list=todo.length?todo:s.panels.map((_,i)=>i);
+  let ok=0;const errs=[];const todo=s.panels.map((_,i)=>i).filter(i=>!st.art[i]);const list=(todo.length?todo:s.panels.map((_,i)=>i)).sort((a,b)=>(photoOf(s.panels[b])?1:0)-(photoOf(s.panels[a])?1:0));
   for(let k=0;k<list.length;k++){const i=list[k];$('drawnote').textContent=`컷 ${i+1} 그리는 중… (${k+1} / ${list.length})`;
     try{await drawOne(i);ok++}catch(e){errs.push(e)}
     fill.style.width=Math.round((k+1)/list.length*100)+'%'}
@@ -342,7 +365,13 @@ $('drawAll').addEventListener('click',async()=>{const s=st.script;if(!s||drawing
   else $('drawnote').textContent=`${ok}컷을 그렸어요. 마음에 안 드는 컷은 "이 컷 다시 그리기"나 "그림 올리기"로 바꿀 수 있어요.`});
 function copy(text,btn){let pr;try{pr=navigator.clipboard.writeText(text)}catch(e){pr=Promise.reject(e)}Promise.resolve(pr).then(()=>{if(btn){const o=btn.textContent;btn.textContent='복사됨';setTimeout(()=>btn.textContent=o,1500)}else $('copied').textContent='대본을 복사했어요.'}).catch(()=>{$('copied').textContent='복사가 막혀 있어요. 텍스트를 직접 선택해 주세요.'})}
 $('copyAll').addEventListener('click',()=>{const s=st.script;if(!s)return;const t=[s.title,s.logline,'',...(s.characters||[]).map(c=>`[${c.name}] ${c.look}`),'',...(s.panels||[]).map((p,i)=>`컷 ${i+1}${p.star?' (명장면)':''}\n장면: ${p.scene}\n${(p.lines||[]).map(l=>l.who+': '+l.text).join('\n')}${p.narration?'\n내레이션: '+p.narration:''}\n그림 주문서: ${p.image_prompt}`)].join('\n');copy(t)});
-$('back3').addEventListener('click',()=>go(2));
+$('back3').addEventListener('click',()=>go(st.analysis?2:1));
+
+/* 4: 미리보기 */
+function play(){clearTimeout(timer);if(!st.script)return;const ps=st.script.panels||[];const stage=$('stage');const bar=h('div',{class:'bar'},...ps.map(()=>h('i')));const slides=ps.map((p,i)=>{const sl=picFor(p,i,'sl'+(p.star?' star':''));overlay(sl,p,i);return sl});stage.replaceChildren(...slides,bar,h('div',{class:'stitle',text:st.script.title||''}));let i=0;const step=()=>{slides.forEach((s,k)=>s.classList.toggle('on',k===i));[...bar.children].forEach((b,k)=>b.classList.toggle('on',k<=i));const cur=ps[i];i++;if(i<slides.length)timer=setTimeout(step,cur.star?4500:3500)};if(slides.length)step()}
+$('go3').addEventListener('click',()=>{go(4);play()});
+$('replay').addEventListener('click',play);
+$('back4').addEventListener('click',()=>go(3));
 
 /* 컷 순서 바꾸기 */
 function orderBar(i,n){const up=h('button',{class:'mini','aria-label':'컷 '+(i+1)+' 위로',text:'↑ 위로',onclick:()=>movePanel(i,i-1)});const dn=h('button',{class:'mini','aria-label':'컷 '+(i+1)+' 아래로',text:'↓ 아래로',onclick:()=>movePanel(i,i+1)});const sv=h('button',{class:'mini','aria-label':'컷 '+(i+1)+' 이미지 저장',text:'이 컷 저장',onclick:()=>savePanel(i,sv)});up.disabled=i===0||drawing;dn.disabled=i===n-1||drawing;return h('div',{class:'order'},h('span',{class:'lbl',text:'컷 순서'}),up,dn,sv)}
@@ -357,9 +386,9 @@ function wrap(ctx,text,maxW){const out=[];for(const para of String(text).split('
 function rrect(ctx,x,y,w,hh,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,hh,r);else ctx.rect(x,y,w,hh)}
 function bubble(ctx,text,x,y,right,W,k){const fs=Math.round(19*k),pad=14*k,lh=fs*1.3;ctx.font=`700 ${fs}px Gaegu, cursive`;const lines=wrap(ctx,text,W*.72-pad*2);const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+pad*2,hh=lines.length*lh+pad*1.2;const bx=right?x-w:x;rrect(ctx,bx,y,w,hh,22*k);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2*k;ctx.strokeStyle='#1C1B22';ctx.stroke();ctx.fillStyle='#1C1B22';ctx.textBaseline='top';lines.forEach((l,n)=>ctx.fillText(l,bx+pad,y+pad*.6+n*lh+fs*.08))}
 function narrBox(ctx,text,W,H,k){const fs=Math.round(14*k),pad=10*k,lh=fs*1.45;ctx.font=`500 ${fs}px "Noto Sans KR", sans-serif`;const lines=wrap(ctx,text,W*.8-pad*2);const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+pad*2,hh=lines.length*lh+pad*1.2;const x=10*k,y=H-10*k-hh;ctx.fillStyle='#fff';ctx.fillRect(x,y,w,hh);ctx.lineWidth=2*k;ctx.strokeStyle='#1C1B22';ctx.strokeRect(x,y,w,hh);ctx.fillStyle='#1C1B22';ctx.textBaseline='top';lines.forEach((l,n)=>ctx.fillText(l,x+pad,y+pad*.6+n*lh))}
-async function drawPanelTo(ctx,p,i,x,y,W){const H=Math.round(W*3/4),k=W/600;const art=st.art[i];const src=art||(st.photos[(p.photo||1)-1]||st.photos[0]||{}).url;
+async function drawPanelTo(ctx,p,i,x,y,W){const H=Math.round(W*3/4),k=W/600;const art=st.art[i];const ph=photoOf(p);const src=art||(ph&&ph.url);
   ctx.save();ctx.beginPath();ctx.rect(x,y,W,H);ctx.clip();ctx.fillStyle='#eee';ctx.fillRect(x,y,W,H);
-  if(src){try{const im=await loadImg(src);const sc=Math.max(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;if(!art)ctx.filter='saturate(1.5) contrast(1.15) brightness(1.05)';ctx.drawImage(im,x+(W-dw)/2,y+(H-dh)/2,dw,dh);ctx.filter='none'}catch(e){}}
+  if(src){try{const im=await loadImg(src);const sc=Math.max(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;if(!art)ctx.filter='saturate(1.5) contrast(1.15) brightness(1.05)';ctx.drawImage(im,x+(W-dw)/2,y+(H-dh)/2,dw,dh);ctx.filter='none'}catch(e){}}else{ctx.fillStyle='#8A8896';ctx.font=`500 ${Math.round(18*k)}px "Noto Sans KR", sans-serif`;ctx.textBaseline='middle';ctx.textAlign='center';ctx.fillText('그림 대기 중인 장면',x+W/2,y+H/2);ctx.textAlign='left'}
   ctx.translate(x,y);const L=p.lines||[];if(L[0]&&L[0].text)bubble(ctx,L[0].text,10*k,44*k,false,W,k);if(L[1]&&L[1].text)bubble(ctx,L[1].text,W-10*k,120*k,true,W,k);if(p.narration)narrBox(ctx,p.narration,W,H,k);
   ctx.restore();ctx.lineWidth=3;ctx.strokeStyle='#1C1B22';ctx.strokeRect(x+1.5,y+1.5,W-3,H-3);return H}
 async function renderLong(){await fontsReady();const s=st.script,P=s.panels||[];const CW=1080,M=48,W=CW-M*2,PH=Math.round(W*3/4),G=40;
@@ -386,18 +415,18 @@ async function asJpegURL(src){const im=await loadImg(src);const c=document.creat
 function dataToBlob(d){const m=/^data:([^;,]+);base64,(.*)$/.exec(d||'');if(!m)return null;const bin=atob(m[2]);const u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:m[1]})}
 $('saveProj').addEventListener('click',async()=>{const btn=$('saveProj'),o=btn.textContent;btn.disabled=true;btn.textContent='저장하는 중…';
   try{const make=async()=>{const photos=[];for(const p of st.photos)photos.push('data:image/jpeg;base64,'+await b64(p.blob));const art={};for(const k in st.art){try{art[k]=await asJpegURL(st.art[k])}catch(e){}}
-    const data={app:'harutoon',v:1,savedAt:new Date().toISOString(),title:$('title').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos,art};return new Blob([JSON.stringify(data)],{type:'application/json'})};
+    const data={app:'harutoon',v:1,savedAt:new Date().toISOString(),title:$('title').value,story:$('story').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos,art};return new Blob([JSON.stringify(data)],{type:'application/json'})};
     const r=await saveFile(make,fname(st.script&&st.script.title||$('title').value)+'_하루툰작업.json','harutoon_'+stamp()+'_project.json','application/json','.json','하루툰 작업 파일');const m=savedMsg(r,'작업 파일');if(m)$('savemsg').replaceChildren(h('p',{class:'note',text:m+' 다음에 첫 화면의 "저장해 둔 작업 불러오기"로 열면 이어서 고칠 수 있어요.'}))}
   catch(e){$('savemsg').replaceChildren(h('div',{class:'err',text:'작업 파일을 만들지 못했어요. 다시 눌러 주세요.'}))}finally{btn.disabled=false;btn.textContent=o}});
 function restoreWork(d){if(!d||d.app!=='harutoon'||!d.script||!Array.isArray(d.script.panels))throw 0;
   st.photos=arr(d.photos).filter(b=>b instanceof Blob).map(blob=>({blob,url:URL.createObjectURL(blob)}));
   const sc=d.script;sc.title=str(sc.title);sc.logline=str(sc.logline);sc.characters=arr(sc.characters).filter(c=>c&&typeof c==='object').map(c=>({name:str(c.name),look:str(c.look)}));
-  sc.panels=sc.panels.filter(p=>p&&typeof p==='object').map(p=>({scene:str(p.scene),narration:str(p.narration),lines:arr(p.lines).filter(l=>l&&typeof l==='object').map(l=>({who:str(l.who),text:str(l.text)})),photo:Math.max(1,parseInt(p.photo,10)||1),star:p.star===true,image_prompt:str(p.image_prompt)}));
+  sc.panels=sc.panels.filter(p=>p&&typeof p==='object').map(p=>({scene:str(p.scene),narration:str(p.narration),lines:arr(p.lines).filter(l=>l&&typeof l==='object').map(l=>({who:str(l.who),text:str(l.text)})),photo:Math.min(st.photos.length,Math.max(0,parseInt(p.photo,10)||0)),star:p.star===true,image_prompt:str(p.image_prompt)}));
   if(!sc.panels.length)throw 0;st.script=sc;st.art={};st.artBlob={};const A=d.art&&typeof d.art==='object'?d.art:{};for(const k in A){const b=A[k];if(b instanceof Blob&&/^\d+$/.test(k)&&+k<sc.panels.length){st.artBlob[+k]=b;st.art[+k]=URL.createObjectURL(b)}}
   st.refIdx=Number.isInteger(d.refIdx)&&st.art[d.refIdx]?d.refIdx:(Object.keys(st.artBlob).map(Number)[0]??-1);st.ref=st.refIdx>=0?st.artBlob[st.refIdx]:null;
-  $('title').value=str(d.title);st.style=str(d.style)||st.style;[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',c.textContent===st.style));
+  $('title').value=str(d.title);$('story').value=str(d.story);updateGo();st.style=str(d.style)||st.style;[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',c.textContent===st.style));
   st.analysis=d.analysis&&Array.isArray(d.analysis.questions)?{summary:str(d.analysis.summary),people:str(d.analysis.people),questions:d.analysis.questions.map(str).filter(Boolean).slice(0,3)}:null;st.answers=arr(d.answers).map(str);
-  if(st.analysis){$('summary').textContent=(st.analysis.summary+(st.analysis.people?' '+st.analysis.people:'')).trim();buildQs()}$('back3').hidden=!st.analysis;
+  if(st.analysis){$('summary').textContent=(st.analysis.summary+(st.analysis.people?' '+st.analysis.people:'')).trim();buildQs()}backLabel();
   drawStrip();drawScript();drawState();$('e1').replaceChildren();$('savemsg').replaceChildren();go(3)}
 $('loadFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());d.photos=arr(d.photos).map(dataToBlob).filter(Boolean);const A={};if(d.art&&typeof d.art==='object')for(const k in d.art){const b=dataToBlob(d.art[k]);if(b)A[k]=b}d.art=A;restoreWork(d);autosave()}
@@ -410,8 +439,10 @@ const IDB={open(){return new Promise((r,j)=>{try{const q=indexedDB.open('harutoo
   async del(){const db=await this.open();return new Promise(r=>{const t=db.transaction('work','readwrite');t.objectStore('work').delete('current');t.oncomplete=()=>r();t.onerror=()=>r()})}};
 let saveT=null,restoring=true;
 function autosave(){if(restoring||!st.script)return;clearTimeout(saveT);saveT=setTimeout(async()=>{try{if(st.analysis&&!$('s2').hidden)st.answers=st.analysis.questions.map((_,i)=>($('a'+i)||{}).value||'');
-  await IDB.put({app:'harutoon',v:1,savedAt:Date.now(),title:$('title').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos:st.photos.map(p=>p.blob),art:{...st.artBlob}});
+  await IDB.put({app:'harutoon',v:1,savedAt:Date.now(),title:$('title').value,story:$('story').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos:st.photos.map(p=>p.blob),art:{...st.artBlob}});
   $('autosaved').textContent='작업이 이 브라우저에 자동 저장됐어요 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('autosaved').textContent=''}},600)}
+function autosaveDraft(){clearTimeout(autosaveDraft.t);autosaveDraft.t=setTimeout(()=>{try{localStorage.setItem('harutoon.story',$('story').value)}catch(e){}},500)}
+try{const sd=localStorage.getItem('harutoon.story');if(sd&&!$('story').value){$('story').value=sd;updateGo()}}catch(e){}
 (async()=>{let d=null;try{d=await IDB.get()}catch(e){}restoring=false;if(!d||!d.script)return;
   const when=new Date(d.savedAt).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
   const box=h('div',{class:'resume'},h('div',{},h('b',{text:'지난 작업이 있어요'}),h('div',{class:'note',text:'"'+(str(d.script.title)||'제목 없음')+'" · '+when+' 저장'})),
