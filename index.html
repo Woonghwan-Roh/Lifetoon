@@ -96,8 +96,8 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
 <div class="wrap">
   <header><div class="logo">하루<b>툰</b></div><div class="tag">개인용 시제품</div></header>
   <div class="card keycard" id="keycard" hidden>
-    <b>내 컴퓨터 모드</b>
-    <p class="note" style="margin:6px 0 10px">이 파일을 컴퓨터에서 직접 열었어요. 키는 이 창의 메모리에만 있고 새로고침하면 사라져요. 사용료는 각 키의 계정에 청구돼요.</p>
+    <b>API 키</b>
+    <p class="note" style="margin:6px 0 10px">키는 이 창의 메모리에만 있고 새로고침하면 사라져요. 사용료는 각 키의 계정에 청구돼요.</p>
     <label class="f" for="key" style="margin-top:0">Anthropic API 키 (글·대본용)</label>
     <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
     <label class="f">그림 AI (자동 그림용 · 선택)</label>
@@ -122,7 +122,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
     <input type="text" id="title" placeholder="예: 제주 가족여행">
     <label class="f">어떤 느낌으로 그릴까요?</label>
     <div class="chips" id="styles"><button class="chip" aria-pressed="true">따뜻한 일상툰</button><button class="chip" aria-pressed="false">개그툰</button><button class="chip" aria-pressed="false">감성툰</button></div>
-    <p class="note" style="margin-top:14px">사진은 이 화면 안에서 AI 분석에만 쓰이고 따로 저장하지 않아요.</p>
+    <p class="note" style="margin-top:14px">사진은 대본 쓰기와 그림 그리기를 위해 AI 회사로 보내져요. 이어서 할 수 있도록 이 브라우저 안에만 자동 저장되고, 하루툰 서버에는 올라가지 않아요.</p>
     <button class="btn" id="go1" disabled>AI에게 보여 주기</button>
     <div class="loadrow"><label class="mini file">저장해 둔 작업 불러오기<input type="file" id="loadFile" accept=".json,application/json" aria-label="저장해 둔 작업 파일 불러오기"></label></div>
     <div id="e1"></div>
