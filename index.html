@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>하루툰 시제품</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Gaegu:wght@700&display=swap">
+<style>
+/* VOICE: 다정하고 가벼운 소비자 앱, 군더더기 없는 단계형
+   IDEA: 내 사진첩이 한 편의 세로 웹툰 원고가 되어 가는 작업대
+   PICTURE: 단계마다 실제 작업물(사진 띠, 질문 카드, 컷 원고, 움직이는 미리보기)이 화면의 주인공
+   COLOUR and TYPE: 흰 바탕, 잉크 #1C1B22, 파랑 #2F54EB, 노랑 #FFD24C / Noto Sans KR + Gaegu(말풍선)
+   LAYOUT: 한 열 680px, 단계 표시줄 아래 현재 단계 카드 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121218);--ink:light-dark(#1C1B22,#F2F1F6);--sub:light-dark(#5C5A66,#A9A7B8);--line:light-dark(#ECEBF0,#2A2A36);--soft:light-dark(#F5F5F9,#1C1C25);--blue:light-dark(#2F54EB,#6F8BFF);--blueSoft:light-dark(#F0F3FF,#1A2147);--yellow:#FFD24C}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR',system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:680px;margin:0 auto;padding:24px max(4vw,16px) 64px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font-weight:900;font-size:22px;letter-spacing:-.5px}.logo b{color:var(--blue)}
+.tag{font-size:13px;color:var(--sub)}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:20px 0 8px}
+.steps div{height:4px;border-radius:2px;background:var(--line)}.steps div.on{background:var(--blue)}
+.stepname{font-size:13px;color:var(--sub);margin-bottom:18px}
+h1{font-size:clamp(26px,5vw,34px);line-height:1.2;margin:0 0 8px;font-weight:900;letter-spacing:-.6px;text-wrap:balance}
+p.lead{margin:0 0 20px;color:var(--sub)}
+.card{border:1.5px solid var(--line);border-radius:18px;padding:18px;margin-bottom:14px}
+.drop{border:2px dashed var(--line);border-radius:18px;padding:28px 16px;text-align:center;cursor:pointer;display:block}
+.drop:hover,.drop.over{border-color:var(--blue);background:var(--blueSoft)}
+.drop strong{display:block;font-size:17px}.drop span{font-size:14px;color:var(--sub)}
+.strip{display:flex;gap:8px;overflow-x:auto;padding:12px 0 4px;scroll-snap-type:x mandatory}
+.strip figure{position:relative;margin:0;flex:none;width:92px;height:92px;border-radius:12px;overflow:hidden;scroll-snap-align:start;background:var(--soft)}
+.strip img{width:100%;height:100%;object-fit:cover}
+.strip figcaption{position:absolute;left:6px;top:6px;background:#1C1B22;color:#fff;font-size:11px;border-radius:6px;padding:1px 6px}
+.strip button{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;cursor:pointer}
+label.f{display:block;font-size:14px;font-weight:700;margin:16px 0 6px}
+input[type=text],textarea{width:100%;font-size:16px;line-height:1.5;font-family:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}
+textarea{min-height:84px;resize:vertical}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:0;border-radius:999px;padding:10px 16px;min-height:44px;font:inherit;font-size:14px;background:var(--soft);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;min-height:52px;font:inherit;font-weight:700;font-size:16px;background:var(--blue);color:#fff;cursor:pointer;margin-top:18px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row .btn{flex:1 1 200px}
+.ai{background:var(--soft);border-radius:4px 16px 16px 16px;padding:14px 16px;margin-bottom:12px}
+.q{margin-bottom:16px}.q .qt{font-weight:700;margin-bottom:6px}
+.qin{display:flex;gap:8px;align-items:flex-start}
+.mic{flex:none;width:48px;height:48px;border-radius:50%;border:0;background:var(--yellow);cursor:pointer;display:grid;place-items:center}
+.mic.live{background:#E5484D}.mic.live svg{stroke:#fff}
+.note{font-size:13px;color:var(--sub)}
+.err{background:light-dark(#FFF1F0,#3A1717);color:light-dark(#A8071A,#FFB4B4);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
+.wait{display:flex;align-items:center;gap:12px;padding:18px;border-radius:14px;background:var(--blueSoft);margin-top:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--blue);animation:bl 1s infinite alternate}
+@keyframes bl{to{opacity:.2}}
+.panel{border:1.5px solid var(--line);border-radius:18px;overflow:hidden;margin-bottom:16px}
+.pic{position:relative;aspect-ratio:4/3;background:var(--soft);overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+.pic img.src{filter:saturate(1.5) contrast(1.15) brightness(1.05)}
+.badge{position:absolute;right:10px;top:10px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#1C1B22;color:#fff}
+.badge.star{background:var(--yellow);color:#1C1B22}
+.pnum{position:absolute;left:10px;top:10px;font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px;background:#fff;color:#1C1B22}
+.bub{position:absolute;max-width:72%;background:#fff;color:#1C1B22;border:2px solid #1C1B22;border-radius:22px;padding:8px 14px;font:700 clamp(15px,4.4vw,19px)/1.3 'Gaegu',cursive;overflow-wrap:anywhere}
+@media (max-width:420px){.bub{max-width:64%;padding:6px 10px}.narr{font-size:13px}}
+.narr{position:absolute;left:10px;bottom:10px;max-width:80%;background:#fff;color:#1C1B22;border:2px solid #1C1B22;padding:6px 10px;font-size:14px;font-weight:500}
+.pbody{padding:14px 16px}
+.scene{font-size:14px;color:var(--sub);margin-bottom:8px}
+.prompt{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;margin:8px 0}
+.mini{border:0;border-radius:10px;padding:10px 14px;min-height:44px;font:inherit;font-size:14px;background:var(--soft);color:var(--ink);cursor:pointer}
+.mini.draw{background:var(--blue);color:#fff;font-weight:700}.mini:disabled{opacity:.5;cursor:wait}.mini.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}.mini.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.stage{position:relative;width:min(100%,380px);aspect-ratio:9/14;margin:0 auto;border-radius:22px;overflow:hidden;background:#000}
+.stage .sl{position:absolute;inset:0;opacity:0;transition:opacity .5s}
+.stage .sl.on{opacity:1}
+.stage .sl .bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.stage .sl.on .bg{animation:kb 4s ease-out forwards}
+.stage .sl .bub,.stage .sl .narr{opacity:0;transform:scale(.5)}
+.stage .sl.on .bub,.stage .sl.on .narr{animation:pop .45s .7s ease-out forwards}
+.stage .sl.star.on .bg{animation:kb2 4s ease-in-out forwards}
+@keyframes kb{from{transform:scale(1)}to{transform:scale(1.14)}}
+@keyframes kb2{0%{transform:scale(1.1) translateX(0)}50%{transform:scale(1.18) translateX(-3%) rotate(-.6deg)}100%{transform:scale(1.12) translateX(2%)}}
+@keyframes pop{70%{opacity:1;transform:scale(1.08)}to{opacity:1;transform:scale(1)}}
+.bar{position:absolute;left:10px;right:10px;top:10px;display:flex;gap:4px;z-index:3}
+.bar i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.3)}.bar i.on{background:#fff}
+.stitle{position:absolute;left:14px;right:14px;top:22px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3;color:#fff;font-weight:900;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+@media (prefers-reduced-motion:reduce){.stage .sl.on .bg,.stage .sl.star.on .bg,.dot{animation:none}}
+.keycard{background:var(--blueSoft);border:0}input[type=password]{width:100%;font-family:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px}.drawbox{background:var(--blueSoft);border-radius:18px;padding:16px 18px;margin-bottom:16px}.prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:10px}.prog i{display:block;height:8px;width:0;background:var(--blue);transition:width .4s}
+.cost{margin-top:12px;background:var(--bg);border-radius:12px;padding:12px 14px;font-size:14px}.cost b{font-size:18px}.cost .note{margin-top:2px}#qual{margin-top:12px}#qual .chip small{display:block;font-size:12px;font-weight:400;opacity:.75}
+.order{display:flex;align-items:center;gap:6px;margin-bottom:10px;flex-wrap:wrap}.order .lbl{font-size:13px;color:var(--sub);margin-right:auto}.order .mini{min-height:40px;padding:8px 12px}
+.savebox{border:1.5px solid var(--line);border-radius:18px;padding:16px 18px;margin:8px 0 6px}.savebox .row .btn{margin-top:12px}
+.loadrow{text-align:center;margin-top:14px}.resume{background:var(--blueSoft);border-radius:18px;padding:16px 18px;margin-bottom:20px}.resume .btn{margin-top:12px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header><div class="logo">하루<b>툰</b></div><div class="tag">개인용 시제품</div></header>
+  <div class="card keycard" id="keycard" hidden>
+    <b>내 컴퓨터 모드</b>
+    <p class="note" style="margin:6px 0 10px">이 파일을 컴퓨터에서 직접 열었어요. 키는 이 창의 메모리에만 있고 새로고침하면 사라져요. 사용료는 각 키의 계정에 청구돼요.</p>
+    <label class="f" for="key" style="margin-top:0">Anthropic API 키 (글·대본용)</label>
+    <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
+    <label class="f">그림 AI (자동 그림용 · 선택)</label>
+    <div class="chips" id="prov"><button class="chip" aria-pressed="true" data-p="openai">OpenAI</button><button class="chip" aria-pressed="false" data-p="google">Google Gemini</button></div>
+    <label class="f" for="gkey" id="gkeyLabel">OpenAI API 키</label>
+    <input type="password" id="gkey" placeholder="sk-..." autocomplete="off">
+    <div id="gkeyWarn"></div>
+    <p class="note" style="margin:6px 0 0" id="gkeyNote">그림을 그릴 때 원본 사진을 참고 이미지로 함께 보내요. 사진이 그림 AI 회사로 전송된다는 점을 알고 써 주세요.</p>
+    <p class="note" style="margin:6px 0 0">키 발급: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · 사용 한도 설정: <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener">OpenAI 한도</a></p>
+  </div>
+  <div class="steps" id="steps"><div class="on"></div><div></div><div></div><div></div></div>
+  <div class="stepname" id="stepname">1 / 4 · 사진 고르기</div>
+
+  <!-- 1. 사진 -->
+  <section id="s1">
+    <h1>웹툰으로 남길 사진을 골라 주세요</h1>
+    <p class="lead">여행 한 번, 생일 하루처럼 한 가지 이야기의 사진 4~12장이 가장 좋아요.</p>
+    <label class="drop" id="drop" for="files"><strong>사진 올리기</strong><span>눌러서 고르거나 여기로 끌어다 놓기</span></label>
+    <input type="file" id="files" accept="image/*,.heic,.heif" multiple hidden>
+    <div class="strip" id="strip"></div>
+    <label class="f" for="title">이 기간을 뭐라고 부를까요?</label>
+    <input type="text" id="title" placeholder="예: 제주 가족여행">
+    <label class="f">어떤 느낌으로 그릴까요?</label>
+    <div class="chips" id="styles"><button class="chip" aria-pressed="true">따뜻한 일상툰</button><button class="chip" aria-pressed="false">개그툰</button><button class="chip" aria-pressed="false">감성툰</button></div>
+    <p class="note" style="margin-top:14px">사진은 이 화면 안에서 AI 분석에만 쓰이고 따로 저장하지 않아요.</p>
+    <button class="btn" id="go1" disabled>AI에게 보여 주기</button>
+    <div class="loadrow"><label class="mini file">저장해 둔 작업 불러오기<input type="file" id="loadFile" accept=".json,application/json" aria-label="저장해 둔 작업 파일 불러오기"></label></div>
+    <div id="e1"></div>
+  </section>
+
+  <!-- 2. 질문 -->
+  <section id="s2" hidden>
+    <h1>이 날은 어떤 날이었어요?</h1>
+    <p class="lead">한두 마디면 충분해요. 말로 하셔도 돼요.</p>
+    <div class="ai" id="summary"></div>
+    <div id="qs"></div>
+    <div class="row"><button class="btn ghost" id="back2">사진 다시 고르기</button><button class="btn" id="go2">웹툰 대본 만들기</button></div>
+    <div id="e2"></div>
+  </section>
+
+  <!-- 3. 대본 -->
+  <section id="s3" hidden>
+    <h1 id="ttl"></h1>
+    <p class="lead" id="logline"></p>
+    <div class="card" id="cast"></div>
+    <div class="drawbox" id="drawbox">
+      <b>그림 자동으로 그리기</b>
+      <p class="note" id="drawnote" style="margin:4px 0 0"></p>
+      <div class="chips" id="qual" role="group" aria-label="그림 품질"></div>
+      <div class="cost" id="cost" aria-live="polite"></div>
+      <button class="btn" id="drawAll" style="margin-top:12px">전체 컷 웹툰 그림으로 그리기</button>
+      <div class="prog" id="prog" hidden><i></i></div>
+      <div id="drawmsg"></div>
+    </div>
+    <div id="panels"></div>
+    <div class="savebox">
+      <b>저장하기</b>
+      <p class="note" style="margin:4px 0 0">웹툰 이미지는 컷을 세로로 이어 붙인 한 장짜리 그림(JPG)이에요. 작업 파일은 사진·대본·그림을 모두 담아, 나중에 "저장해 둔 작업 불러오기"로 이어서 고칠 수 있어요.</p>
+      <div class="row"><button class="btn" id="saveImg">웹툰 이미지 저장</button><button class="btn ghost" id="saveProj">작업 파일 저장</button></div>
+      <div id="savemsg"></div>
+    </div>
+    <div class="row"><button class="btn ghost" id="copyAll">대본 전체 복사</button><button class="btn" id="go3">움직이는 웹툰으로 보기</button></div>
+    <p class="note" id="copied" style="text-align:center"></p>
+    <p class="note" id="autosaved" style="text-align:center" aria-live="polite"></p>
+    <button class="btn ghost" id="back3">답변 고쳐서 다시 만들기</button>
+  </section>
+
+  <!-- 4. 미리보기 -->
+  <section id="s4" hidden>
+    <h1>움직이는 웹툰 미리보기</h1>
+    <p class="lead">그림을 올린 컷은 그림으로, 아직인 컷은 원본 사진으로 보여 줘요. 노란 표시 컷이 명장면이에요.</p>
+    <div class="stage" id="stage"></div>
+    <div class="row"><button class="btn ghost" id="back4">대본으로 돌아가기</button><button class="btn ghost" id="replay">다시 재생</button><button class="btn" id="saveImg4">웹툰 이미지 저장</button></div>
+  </section>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else e.setAttribute(k,props[k])}kids.flat().forEach(c=>c!=null&&e.append(c));return e};
+const MIC='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1B22" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+const st={artBlob:{},refIdx:-1,ref:null,photos:[],style:'따뜻한 일상툰',analysis:null,answers:[],script:null,art:{}};
+let sample=null,dict=null,activeTa=null,timer=null;
+const NOAI='이 화면에서는 AI 기능을 쓸 수 없어요. Claude에 로그인한 상태에서 열어 주세요.';
+const use=name=>{try{const C=window.claude;return C&&typeof C.use==='function'?Promise.resolve(C.use(name)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
+let sampleReady=false;const LOCAL=!(window.claude&&typeof window.claude.use==='function');
+if(LOCAL){sampleReady=true;$('keycard').hidden=false}
+else use('sample').then(s=>{sample=s||null;sampleReady=true;if(!s)$('e1').replaceChildren(h('div',{class:'err',text:NOAI}))});
+const b64=blob=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(String(fr.result).split(',')[1]);fr.onerror=j;fr.readAsDataURL(blob)});
+const aiReady=()=>LOCAL?true:!!sample;
+async function askAI(prompt,images,tier){
+  if(!LOCAL){const r=await sample(prompt,{images,modelTier:tier||'default'});return r&&r.text}
+  const key=$('key').value.trim();if(!key)throw {code:'nokey'};
+  const content=[];for(const b of images)content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:await b64(b)}});content.push({type:'text',text:prompt});
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content}]})});
+  if(!res.ok)throw {code:'http',status:res.status};const j=await res.json();return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
+const stopDict=()=>{if(!dict)return;try{Promise.resolve(dict.stop()).catch(()=>{})}catch(e){}};
+use('dictation').then(d=>{if(!d)return;dict=d;try{d.onPartial(({text})=>{if(activeTa)activeTa.dataset.partial=text||''});d.onFinal(({text})=>{if(activeTa&&text){activeTa.value=(activeTa.value+' '+text).trim();}});d.onState(({state})=>{document.querySelectorAll('.mic').forEach(m=>m.classList.toggle('live',state==='listening'&&m._ta===activeTa))});document.querySelectorAll('.mic').forEach(m=>m.hidden=false)}catch(e){dict=null}});
+
+const names=['사진 고르기','이야기 들려주기','웹툰 대본','움직이는 미리보기'];
+function go(n){['s1','s2','s3','s4'].forEach((s,i)=>$(s).hidden=i!==n-1);[...$('steps').children].forEach((d,i)=>d.classList.toggle('on',i<n));$('stepname').textContent=n+' / 4 · '+names[n-1];window.scrollTo({top:0,behavior:'smooth'});if(n!==4)clearTimeout(timer);if(n!==2)stopDict()}
+function busy(where,msg){where.replaceChildren(h('div',{class:'wait'},h('div',{class:'dot'}),h('div',{text:msg})))}
+function fail(where,e){if(e&&(e.code==='nokey'||e.code==='http'||e instanceof TypeError)){const m=e.code==='nokey'?'위쪽에 Anthropic API 키를 먼저 넣어 주세요.':e.code==='http'?(e.status===401?'Anthropic API 키가 맞지 않아요.':'AI 서버 오류('+e.status+')가 났어요. 잠시 뒤 다시 시도해 주세요.'):'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';where.replaceChildren(h('div',{class:'err',text:m}));return}const m=e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요. 다시 누르면 허용 창이 떠요.':e&&e.code==='rate_limited'?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 답변을 읽지 못했어요. 한 번 더 눌러 주세요.';where.replaceChildren(h('div',{class:'err',text:m}))}
+function parseJSON(t){t=typeof t==='string'?t:'';const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};let o;try{o=JSON.parse(t.slice(a,b+1))}catch(e){throw {code:'parse'}}if(!o||typeof o!=='object'||Array.isArray(o))throw {code:'parse'};return o}
+const str=v=>v==null?'':typeof v==='string'?v:typeof v==='object'?String(v.text||v.question||v.q||''):String(v);
+const arr=v=>Array.isArray(v)?v:[];
+const QDEF=['이 사진들 중 가장 기억에 남는 순간은 언제였어요?','그때 누가 무슨 말을 했는지 기억나세요?','그날을 한 마디로 하면 어떤 기분이었어요?'];
+
+/* 사진 */
+const isHeic=f=>/hei[cf]/i.test(f.type)||/\.hei[cf]$/i.test(f.name||'');
+const isImg=f=>(f.type||'').startsWith('image/')||isHeic(f)||/\.(jpe?g|png|webp|gif|bmp|avif)$/i.test(f.name||'');
+let heicLib=null;
+function loadHeic(){if(window.heic2any)return Promise.resolve(window.heic2any);if(heicLib)return heicLib;heicLib=new Promise((r,j)=>{const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';sc.onload=()=>window.heic2any?r(window.heic2any):j(new Error('heic'));sc.onerror=()=>{heicLib=null;j(new Error('heic'))};document.head.append(sc)});return heicLib}
+async function decode(blob){try{return await createImageBitmap(blob)}catch(e){}const url=URL.createObjectURL(blob);try{const im=new Image();im.src=url;await im.decode();return im}finally{setTimeout(()=>URL.revokeObjectURL(url),1000)}}
+async function shrink(file){let src=file,img;try{img=await decode(src)}catch(e){if(!isHeic(file))throw e;const conv=await loadHeic();const out=await conv({blob:file,toType:'image/jpeg',quality:.9});src=Array.isArray(out)?out[0]:out;img=await decode(src)}
+  const w=img.width||img.naturalWidth,hh=img.height||img.naturalHeight;const k=Math.min(1,1024/Math.max(w,hh));const c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));if(!blob)throw new Error('blob');return {blob,url:URL.createObjectURL(blob)}}
+async function add(files){const list=[...files];if(!list.length){$('e1').replaceChildren(h('div',{class:'err',text:'사진 파일을 받지 못했어요. 웹페이지나 메신저 창에서 끌어온 사진은 안 될 수 있어요. 먼저 컴퓨터에 저장한 뒤 "사진 올리기"를 눌러 골라 주세요.'}));return}
+  const imgsIn=list.filter(isImg),skip=list.length-imgsIn.length;let bad=0,heicBad=0,full=0;
+  if(imgsIn.some(isHeic))busy($('e1'),'아이폰 사진(HEIC)을 변환하는 중이에요… 장당 몇 초 걸려요.');
+  for(const f of imgsIn){if(st.photos.length>=12){full++;continue}try{st.photos.push(await shrink(f));drawStrip()}catch(e){bad++;if(isHeic(f))heicBad++}}
+  drawStrip();const m=[];if(skip)m.push(skip+'개는 사진 파일이 아니어서 뺐어요.');if(heicBad)m.push('아이폰 사진(HEIC) '+heicBad+'장을 열지 못했어요. 인터넷 연결을 확인하거나, 아이폰 설정 > 카메라 > 포맷에서 "높은 호환성"을 고르거나, JPG로 바꿔서 올려 주세요.');if(bad-heicBad)m.push((bad-heicBad)+'장은 열 수 없는 사진이에요. JPG나 PNG로 바꿔서 올려 주세요.');if(full)m.push('사진은 12장까지만 올릴 수 있어서 '+full+'장은 뺐어요.');
+  $('e1').replaceChildren(...(m.length?[h('div',{class:'err',text:m.join(' ')})]:[]))}
+function drawStrip(){$('strip').replaceChildren(...st.photos.map((p,i)=>h('figure',{},h('img',{src:p.url,alt:'사진 '+(i+1)}),h('figcaption',{text:String(i+1)}),h('button',{'aria-label':'사진 '+(i+1)+' 빼기',text:'×',onclick:()=>{st.photos.splice(i,1);drawStrip()}}))));$('go1').disabled=st.photos.length<1}
+$('files').addEventListener('change',e=>{add(e.target.files);e.target.value=''});
+const drop=$('drop');['dragover','dragenter'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();drop.classList.add('over')}));['dragleave','drop'].forEach(t=>drop.addEventListener(t,()=>drop.classList.remove('over')));drop.addEventListener('drop',e=>{e.preventDefault();add(e.dataTransfer.files)});
+$('styles').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',c===b));st.style=b.textContent});
+
+async function imgs(){if(LOCAL)return st.photos.slice(0,12).map(p=>p.blob);let lim=null;try{lim=await sample.limits()}catch(e){}if(!lim||!lim.images)return [];const n=typeof lim.images==='number'?lim.images:12;return st.photos.slice(0,n).map(p=>p.blob)}
+
+/* 1 → 2: 분석 */
+$('go1').addEventListener('click',async()=>{if(!aiReady()){$('e1').replaceChildren(h('div',{class:sampleReady?'err':'wait',text:sampleReady?NOAI:'AI를 준비하는 중이에요. 잠시 뒤 다시 눌러 주세요.'}));return}busy($('e1'),'사진을 살펴보는 중이에요… (20초 정도)');$('go1').disabled=true;
+  try{const images=await imgs();
+    const prompt=`당신은 가족의 일상을 웹툰으로 만들어 주는 서비스의 작가입니다. 사용자가 "${$('title').value||'이름 없는 기간'}"이라는 기간의 사진 ${st.photos.length}장을 올렸습니다(순서대로 1번부터).${images.length?'':' 이미지는 전달되지 않았으니 일반적인 질문을 만드세요.'}
+사진을 보고 다음 JSON만 출력하세요. 설명 문장 금지.
+{"summary":"사진에서 보이는 이야기를 친근한 존댓말 2문장으로","people":"사진에 자주 나오는 사람 수와 특징(얼굴 묘사는 옷·머리 정도로만)","questions":["웹툰 대사와 감정선을 살릴 질문 3개. 구체적인 사진 장면을 언급하고, 한두 마디로 답할 수 있게"]}`;
+    const an=parseJSON(await askAI(prompt,images));
+    an.summary=str(an.summary);an.people=str(an.people);an.questions=arr(an.questions).map(str).filter(Boolean).slice(0,3);if(!an.questions.length)an.questions=QDEF.slice();
+    st.analysis=an;st.answers=[];activeTa=null;
+    $('summary').textContent=(an.summary+(an.people?' '+an.people:'')).trim()||'사진을 잘 받았어요. 몇 가지만 여쭤볼게요.';
+    buildQs();
+    $('e1').replaceChildren();go(2)}catch(e){fail($('e1'),e)}finally{$('go1').disabled=st.photos.length<1}});
+
+function buildQs(){$('qs').replaceChildren(...st.analysis.questions.map((q,i)=>{const ta=h('textarea',{id:'a'+i,'aria-label':q,placeholder:'예: 해 보러 갔는데 구름 때문에 못 봤어요'});ta.value=st.answers[i]||'';const mic=h('button',{class:'mic','aria-label':'말로 답하기'});mic.innerHTML=MIC;mic._ta=ta;mic.hidden=!dict;mic.addEventListener('click',()=>toggleMic(mic,ta));return h('div',{class:'q'},h('div',{class:'qt',text:(i+1)+'. '+q}),h('div',{class:'qin'},ta,mic))}));}
+function toggleMic(btn,ta){if(!dict)return;if(document.querySelector('.mic.live')){stopDict();return}activeTa=ta;try{Promise.resolve(dict.start()).catch(e=>{if(e&&e.code==='not_granted')document.querySelectorAll('.mic').forEach(m=>m.hidden=true)})}catch(e){}}
+
+/* 2 → 3: 대본 */
+$('back2').addEventListener('click',()=>go(1));
+$('go2').addEventListener('click',makeScript);
+async function makeScript(){if(!aiReady()||!st.analysis)return;stopDict();st.answers=st.analysis.questions.map((_,i)=>($('a'+i)||{}).value||'');
+  busy($('e2'),'웹툰 대본을 쓰는 중이에요… (30초 정도)');$('go2').disabled=true;
+  try{const images=await imgs();
+    const qa=st.analysis.questions.map((q,i)=>`Q${i+1}. ${q}\nA${i+1}. ${st.answers[i]||'(답 없음)'}`).join('\n');
+    const prompt=`당신은 한국식 세로 스크롤 일상 웹툰 작가입니다. 아래 사진(1번부터 순서대로)과 사용자의 답변으로 한 편을 씁니다.
+기간 이름: ${$('title').value||'이름 없는 기간'} / 그림 느낌: ${st.style}
+사진 요약: ${st.analysis.summary||'(없음)'}
+사용자 답변:
+${qa}
+규칙: 컷은 6개. 기승전결이 있고 마지막 컷은 따뜻한 한 줄 내레이션. 대사는 짧고 한국어 말맛을 살림. 실제 있었던 일만 바탕으로 과장은 귀엽게. 가장 감정이 큰 컷 하나를 star:true(명장면). 각 컷에 가장 가까운 원본 사진 번호 photo(1부터). image_prompt는 그림 AI에 넣을 영어 프롬프트로, 등장인물 외형을 매번 똑같이 반복해서 캐릭터가 일관되게 하고 "Korean webtoon style, ${st.style==='개그툰'?'comedic, exaggerated expressions':st.style==='감성툰'?'soft watercolor, emotional lighting':'warm, clean line art, soft colors'}, no text"를 포함.
+다음 JSON만 출력:
+{"title":"에피소드 제목","logline":"한 줄 소개","characters":[{"name":"호칭(나, 엄마 등)","look":"그림용 외형 설명(한국어)"}],"panels":[{"scene":"장면 설명","narration":"내레이션 또는 빈 문자열","lines":[{"who":"이름","text":"대사"}],"photo":1,"star":false,"image_prompt":"..."}]}`;
+    const sc=parseJSON(await askAI(prompt,images,'complex'));
+    sc.title=str(sc.title);sc.logline=str(sc.logline);
+    sc.characters=arr(sc.characters).filter(c=>c&&typeof c==='object').map(c=>({name:str(c.name),look:str(c.look)}));
+    sc.panels=arr(sc.panels).filter(p=>p&&typeof p==='object').map(p=>({scene:str(p.scene),narration:str(p.narration),lines:arr(p.lines).filter(l=>l&&typeof l==='object').map(l=>({who:str(l.who),text:str(l.text)})),photo:Math.max(1,parseInt(p.photo,10)||1),star:p.star===true||p.star==='true',image_prompt:str(p.image_prompt)}));
+    if(!sc.panels.length)throw {code:'parse'};
+    st.script=sc;st.art={};st.artBlob={};st.ref=null;st.refIdx=-1;$('back3').hidden=false;drawScript();drawState();$('e2').replaceChildren();go(3)}catch(e){fail($('e2'),e)}finally{$('go2').disabled=false}}
+
+function picFor(p,i,cls){const art=st.art[i];const src=art||(st.photos[(p.photo||1)-1]||st.photos[0]||{}).url;const box=h('div',{class:cls||'pic'});if(src)box.append(h('img',{class:art?'bg':'bg src',src,alt:''}));return box}
+const cls=b=>b.classList.contains('sl');
+function overlay(box,p,i){const ln=(p.lines||[])[0];if(ln&&ln.text)box.append(h('div',{class:'bub',style:'left:10px;top:'+(cls(box)?'64px':'44px'),text:ln.text}));const ln2=(p.lines||[])[1];if(ln2&&ln2.text)box.append(h('div',{class:'bub',style:'right:10px;top:'+(cls(box)?'150px':'120px'),text:ln2.text}));if(p.narration)box.append(h('div',{class:'narr',text:p.narration}))}
+function drawScript(){autosave();const s=st.script;$('ttl').textContent=s.title||'제목 없는 에피소드';$('logline').textContent=s.logline||'';
+  $('cast').replaceChildren(h('div',{style:'font-weight:700;margin-bottom:6px',text:'등장인물'}),...(s.characters||[]).map(c=>h('div',{class:'note'},h('b',{text:c.name+' · '}),document.createTextNode(c.look||''))));
+  $('panels').replaceChildren(...(s.panels||[]).map((p,i)=>{const box=picFor(p,i);box.append(h('div',{class:'pnum',text:'컷 '+(i+1)}));box.append(h('div',{class:'badge'+(p.star?' star':''),text:p.star?'명장면 · AI 영상 후보':st.art[i]?'그림 완료':'원본 사진 · 그림 대기'}));overlay(box,p,i);
+    const prm=h('div',{class:'prompt',text:p.image_prompt||''});
+    const up=h('label',{class:'mini file'},document.createTextNode('그림 올리기'),h('input',{type:'file',accept:'image/*','aria-label':'컷 '+(i+1)+' 그림 올리기'}));
+    up.querySelector('input').addEventListener('change',e=>{const f=e.target.files[0];if(f){st.art[i]=URL.createObjectURL(f);st.artBlob[i]=f;drawScript()}});
+    const cp=h('button',{class:'mini',text:'그림 주문서 복사',onclick:()=>copy(p.image_prompt||'',cp)});
+    const dr=h('button',{class:'mini draw',text:st.art[i]?'이 컷 다시 그리기':'이 컷 웹툰으로 그리기',onclick:()=>drawSingle(i)});if(drawing)dr.disabled=true;
+    return h('article',{class:'panel'},box,h('div',{class:'pbody'},orderBar(i,s.panels.length),h('div',{class:'scene',text:p.scene||''}),...(p.lines||[]).map(l=>h('div',{},h('b',{text:(l.who||'')+': '}),document.createTextNode(l.text||''))),h('div',{class:'note',style:'margin-top:8px',text:'그림 주문서 (그림 AI에 붙여 넣기)'}),prm,h('div',{class:'row'},dr,cp,up)))}))}
+
+/* 그림 자동 생성 */
+let prov='openai',drawing=false,qual='medium',spent=0;
+const KRW=1400;
+/* 1536x1024 한 컷 기준 추정 단가(USD). OpenAI는 gpt-image-2.5 출력비 + 참고 사진 입력비(장당 약 $0.008). */
+const TIERS={
+  openai:{model:'gpt-image-2.5-sunburst',ref:0.008,list:[
+    {id:'low',name:'저렴',out:0.0047,desc:'시안 확인용'},
+    {id:'medium',name:'보통',out:0.0103,desc:'추천 · 일상툰에 충분'},
+    {id:'high',name:'고급',out:0.0412,desc:'선명한 마무리'}]},
+  google:{ref:0.0006,list:[
+    {id:'medium',name:'보통',model:'gemini-3.1-flash-image',out:0.067,desc:'Nano Banana 2'},
+    {id:'high',name:'고급',model:'gemini-3-pro-image',out:0.134,desc:'Nano Banana Pro'}]}};
+const tier=()=>{const L=TIERS[prov].list;return L.find(t=>t.id===qual)||L.find(t=>t.id==='medium')||L[0]};
+const perPanel=(refs)=>tier().out+TIERS[prov].ref*refs;
+const usd=v=>'$'+(v<0.1?v.toFixed(3):v.toFixed(2));
+const won=v=>'약 '+(Math.round(v*KRW/10)*10).toLocaleString('ko-KR')+'원';
+function drawQual(){$('qual').replaceChildren(...TIERS[prov].list.map(t=>{const b=h('button',{class:'chip','aria-pressed':String(t.id===tier().id),onclick:()=>{qual=t.id;drawQual();drawState()}},document.createTextNode(t.name+' · '+usd(t.out+TIERS[prov].ref*2)+'/컷'),h('small',{text:t.desc}));return b}))}
+function drawCost(){const n=(st.script&&st.script.panels||[]).length||6;const est=perPanel(1)+perPanel(2)*(n-1);
+  $('cost').replaceChildren(...[h('div',{},document.createTextNode('이번 '+n+'컷 예상 비용 '),h('b',{text:usd(est)}),document.createTextNode(' ('+won(est)+')')),
+    h('div',{class:'note',text:(prov==='openai'?TIERS.openai.model+' · ':tier().model+' · ')+'참고 사진 전송비 포함 추정치예요. 실패해서 다시 그리면 그만큼 더 들어요. 1달러='+KRW.toLocaleString('ko-KR')+'원 기준.'}),
+    spent?h('div',{class:'note',text:'지금까지 이 창에서 쓴 그림 비용(추정): '+usd(spent)+' ('+won(spent)+')'}):null].filter(Boolean))}
+$('prov').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;[...$('prov').children].forEach(c=>c.setAttribute('aria-pressed',c===b));prov=b.dataset.p;const g=prov==='google';$('gkeyLabel').textContent=g?'Google Gemini API 키':'OpenAI API 키';$('gkey').placeholder=g?'AIza...':'sk-...';$('gkey').value='';drawState()});
+$('gkey').addEventListener('input',()=>{const kp=keyProblem();$('gkeyWarn').replaceChildren(...(kp?[h('div',{class:'err',text:kp})]:[]));drawState()});
+function drawState(){drawQual();drawCost();const has=LOCAL&&$('gkey').value.trim();$('drawnote').textContent=!LOCAL?'그림 자동 생성은 내 컴퓨터에서 연 파일에서만 돼요. 이 화면에서는 그림 주문서를 복사해 그림 AI에 넣어 주세요.':has?'컷마다 원본 사진을 참고해 그리고, 첫 컷 그림을 기준으로 인물과 그림체를 맞춰요. 1~3분 걸려요.':'위쪽에 그림 AI 키를 넣으면 이 버튼이 켜져요.';$('drawAll').disabled=drawing}
+async function genImage(prompt,refs){const key=$('gkey').value.trim();let res;
+  if(prov==='openai'){if(!refs.length){res=await fetch('https://api.openai.com/v1/images/generations',{method:'POST',headers:{'content-type':'application/json','authorization':'Bearer '+key},body:JSON.stringify({model:TIERS.openai.model,prompt,size:'1536x1024',quality:tier().id,n:1})})}
+    else{const fd=new FormData();fd.append('model',TIERS.openai.model);fd.append('prompt',prompt);fd.append('size','1536x1024');fd.append('quality',tier().id);refs.forEach((r,k)=>fd.append('image[]',r.blob,'ref'+k+'.png'));res=await fetch('https://api.openai.com/v1/images/edits',{method:'POST',headers:{'authorization':'Bearer '+key},body:fd})}
+    if(!res.ok)throw {code:'ghttp',status:res.status};const j=await res.json();const d=(j.data||[])[0];if(!d||!d.b64_json)throw {code:'noimage'};return 'data:image/png;base64,'+d.b64_json}
+  const parts=[{text:prompt}];for(const r of refs)parts.push({inline_data:{mime_type:r.blob.type||'image/png',data:await b64(r.blob)}});
+  res=await fetch('https://generativelanguage.googleapis.com/v1/models/'+tier().model+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},body:JSON.stringify({contents:[{role:'user',parts}],generationConfig:{responseModalities:['TEXT','IMAGE']}})});
+  if(!res.ok)throw {code:'ghttp',status:res.status};const j=await res.json();const ps=(((j.candidates||[])[0]||{}).content||{}).parts||[];const im=ps.find(p=>p.inlineData||p.inline_data);if(!im)throw {code:'noimage'};const d=im.inlineData||im.inline_data;return 'data:'+(d.mimeType||d.mime_type||'image/png')+';base64,'+d.data}
+function errText(e){if(e&&e.code==='ghttp')return e.status===401?'그림 AI 키가 맞지 않아요.':e.status===429?'사용량 한도에 걸렸어요. 잠시 뒤 다시 눌러 주세요.':e.status===403&&prov==='openai'?'OpenAI 조직 인증(Verify Organization)이 끝났는지, 크레딧이 남았는지 확인해 주세요.':e.status===400||e.status===403?'키 권한이나 결제(크레딧) 상태를 확인해 주세요. 사진 내용 때문에 거절됐을 수도 있어요.':`오류 ${e.status}가 났어요.`;if(e&&e.code==='noimage')return 'AI가 그림 대신 글만 보냈어요. 다시 눌러 주세요.';return '인터넷 연결을 확인해 주세요.'}
+async function drawOne(i){const s=st.script,p=s.panels[i];const cast=(s.characters||[]).map(c=>c.name+': '+c.look).join('; ');
+  const photo=st.photos[(p.photo||1)-1]||st.photos[0];const ref=st.ref&&st.refIdx!==i?st.ref:null;const refs=[];if(ref)refs.push({blob:ref});if(photo)refs.push({blob:photo.blob});
+  const prompt=`${p.image_prompt}\nCharacters (keep identical in every panel): ${cast}.\nRedraw the attached real photo as a Korean webtoon illustration panel: keep the people, setting and mood, but in webtoon art style. ${ref?'The FIRST attached image is the reference panel: keep exactly the same character designs, faces, hairstyles, outfits and art style as it.':''}\nLandscape frame. Do NOT draw any text, letters, captions or speech bubbles.`;
+  let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,refs)}catch(e){err=e}}
+  if(!url)throw err||{code:'noimage'};
+  spent+=perPanel(refs.length);const ab=dataToBlob(url);st.artBlob[i]=ab;st.art[i]=ab?URL.createObjectURL(ab):url;if(!st.ref){st.ref=ab;st.refIdx=i}drawScript();drawCost();return url}
+function keyProblem(){const k=$('gkey').value.trim();if(!k)return '';if(/^key_/.test(k))return '이건 Tracking ID(key_...)예요. 비밀 키가 아니에요. OpenAI API Keys 화면에서 "Create new secret key"로 새로 만들고, 뜨는 sk-... 전체를 복사해 넣어 주세요.';if(prov==='openai'&&!/^sk-/.test(k))return 'OpenAI 키는 sk- 로 시작해요. 다시 확인해 주세요.';if(prov==='openai'&&k.length<40)return '키가 너무 짧아요. sk-... 전체를 끝까지 복사했는지 확인해 주세요.';if(prov==='google'&&!/^AIza/.test(k))return 'Gemini 키는 보통 AIza 로 시작해요. 다시 확인해 주세요.';return ''}
+function needKey(){const kp=LOCAL&&keyProblem();if(kp){$('drawmsg').replaceChildren(h('div',{class:'err',text:kp}));$('keycard').scrollIntoView({behavior:'smooth'});$('gkey').focus();return true}if(LOCAL&&$('gkey').value.trim())return false;$('drawmsg').replaceChildren(h('div',{class:'err',text:LOCAL?'맨 위 "그림 AI" 칸에 OpenAI(또는 Gemini) API 키를 먼저 넣어 주세요.':'그림 자동 생성은 이 파일을 내 컴퓨터에서 직접 열었을 때만 돼요.'}));$('drawbox').scrollIntoView({behavior:'smooth',block:'center'});if(LOCAL)setTimeout(()=>{$('keycard').scrollIntoView({behavior:'smooth'});$('gkey').focus()},900);return true}
+async function drawSingle(i){if(drawing||needKey())return;drawing=true;drawState();$('drawmsg').replaceChildren();busy($('drawmsg'),`컷 ${i+1} 그리는 중이에요… (20초~1분)`);drawScript();
+  try{await drawOne(i);$('drawmsg').replaceChildren()}catch(e){$('drawmsg').replaceChildren(h('div',{class:'err',text:`컷 ${i+1}을 그리지 못했어요. `+errText(e)}));$('drawbox').scrollIntoView({behavior:'smooth',block:'center'})}finally{drawing=false;drawState();drawScript()}}
+$('drawAll').addEventListener('click',async()=>{const s=st.script;if(!s||drawing||needKey())return;drawing=true;drawState();drawScript();const bar=$('prog');bar.hidden=false;const fill=bar.firstElementChild;fill.style.width='0';$('drawmsg').replaceChildren();
+  let ok=0;const errs=[];const todo=s.panels.map((_,i)=>i).filter(i=>!st.art[i]);const list=todo.length?todo:s.panels.map((_,i)=>i);
+  for(let k=0;k<list.length;k++){const i=list[k];$('drawnote').textContent=`컷 ${i+1} 그리는 중… (${k+1} / ${list.length})`;
+    try{await drawOne(i);ok++}catch(e){errs.push(e)}
+    fill.style.width=Math.round((k+1)/list.length*100)+'%'}
+  drawing=false;drawState();drawScript();
+  if(errs.length)$('drawmsg').replaceChildren(h('div',{class:'err',text:`${errs.length}컷은 그리지 못했어요. `+errText(errs[0])+' 그 컷의 "이 컷 그리기"로 다시 시도할 수 있어요.'}));
+  else $('drawnote').textContent=`${ok}컷을 그렸어요. 마음에 안 드는 컷은 "이 컷 다시 그리기"나 "그림 올리기"로 바꿀 수 있어요.`});
+function copy(text,btn){let pr;try{pr=navigator.clipboard.writeText(text)}catch(e){pr=Promise.reject(e)}Promise.resolve(pr).then(()=>{if(btn){const o=btn.textContent;btn.textContent='복사됨';setTimeout(()=>btn.textContent=o,1500)}else $('copied').textContent='대본을 복사했어요.'}).catch(()=>{$('copied').textContent='복사가 막혀 있어요. 텍스트를 직접 선택해 주세요.'})}
+$('copyAll').addEventListener('click',()=>{const s=st.script;if(!s)return;const t=[s.title,s.logline,'',...(s.characters||[]).map(c=>`[${c.name}] ${c.look}`),'',...(s.panels||[]).map((p,i)=>`컷 ${i+1}${p.star?' (명장면)':''}\n장면: ${p.scene}\n${(p.lines||[]).map(l=>l.who+': '+l.text).join('\n')}${p.narration?'\n내레이션: '+p.narration:''}\n그림 주문서: ${p.image_prompt}`)].join('\n');copy(t)});
+$('back3').addEventListener('click',()=>go(2));
+
+/* 컷 순서 바꾸기 */
+function orderBar(i,n){const up=h('button',{class:'mini','aria-label':'컷 '+(i+1)+' 위로',text:'↑ 위로',onclick:()=>movePanel(i,i-1)});const dn=h('button',{class:'mini','aria-label':'컷 '+(i+1)+' 아래로',text:'↓ 아래로',onclick:()=>movePanel(i,i+1)});const sv=h('button',{class:'mini','aria-label':'컷 '+(i+1)+' 이미지 저장',text:'이 컷 저장',onclick:()=>savePanel(i,sv)});up.disabled=i===0||drawing;dn.disabled=i===n-1||drawing;return h('div',{class:'order'},h('span',{class:'lbl',text:'컷 순서'}),up,dn,sv)}
+function movePanel(i,j){const P=st.script.panels;if(drawing||j<0||j>=P.length)return;[P[i],P[j]]=[P[j],P[i]];const ai=st.art[i],aj=st.art[j];delete st.art[i];delete st.art[j];if(aj)st.art[i]=aj;const bi=st.artBlob[i],bj=st.artBlob[j];delete st.artBlob[i];delete st.artBlob[j];if(bj)st.artBlob[i]=bj;if(bi)st.artBlob[j]=bi;if(ai)st.art[j]=ai;if(st.refIdx===i)st.refIdx=j;else if(st.refIdx===j)st.refIdx=i;drawScript();const el=document.querySelectorAll('#panels .panel')[j];if(el){el.scrollIntoView({block:'center'});const b=el.querySelector(j<i?'[aria-label$="위로"]':'[aria-label$="아래로"]');if(b&&!b.disabled)b.focus()}}
+
+/* 이미지로 그리기 */
+const fname=t=>(String(t||'하루툰').replace(/[\\/:*?"<>|]/g,'').trim()||'하루툰');
+function download(blob,name){const a=h('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},3000)}
+const loadImg=src=>new Promise((r,j)=>{const im=new Image();im.onload=()=>r(im);im.onerror=j;im.src=src});
+async function fontsReady(){try{await Promise.all(['700 30px Gaegu','400 20px "Noto Sans KR"','500 20px "Noto Sans KR"','900 40px "Noto Sans KR"'].map(f=>document.fonts.load(f)))}catch(e){}}
+function wrap(ctx,text,maxW){const out=[];for(const para of String(text).split('\n')){let line='';for(const ch of para){const t=line+ch;if(line&&ctx.measureText(t).width>maxW){out.push(line);line=ch.trim()?ch:''}else line=t}out.push(line)}return out}
+function rrect(ctx,x,y,w,hh,r){ctx.beginPath();if(ctx.roundRect)ctx.roundRect(x,y,w,hh,r);else ctx.rect(x,y,w,hh)}
+function bubble(ctx,text,x,y,right,W,k){const fs=Math.round(19*k),pad=14*k,lh=fs*1.3;ctx.font=`700 ${fs}px Gaegu, cursive`;const lines=wrap(ctx,text,W*.72-pad*2);const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+pad*2,hh=lines.length*lh+pad*1.2;const bx=right?x-w:x;rrect(ctx,bx,y,w,hh,22*k);ctx.fillStyle='#fff';ctx.fill();ctx.lineWidth=2*k;ctx.strokeStyle='#1C1B22';ctx.stroke();ctx.fillStyle='#1C1B22';ctx.textBaseline='top';lines.forEach((l,n)=>ctx.fillText(l,bx+pad,y+pad*.6+n*lh+fs*.08))}
+function narrBox(ctx,text,W,H,k){const fs=Math.round(14*k),pad=10*k,lh=fs*1.45;ctx.font=`500 ${fs}px "Noto Sans KR", sans-serif`;const lines=wrap(ctx,text,W*.8-pad*2);const w=Math.max(...lines.map(l=>ctx.measureText(l).width))+pad*2,hh=lines.length*lh+pad*1.2;const x=10*k,y=H-10*k-hh;ctx.fillStyle='#fff';ctx.fillRect(x,y,w,hh);ctx.lineWidth=2*k;ctx.strokeStyle='#1C1B22';ctx.strokeRect(x,y,w,hh);ctx.fillStyle='#1C1B22';ctx.textBaseline='top';lines.forEach((l,n)=>ctx.fillText(l,x+pad,y+pad*.6+n*lh))}
+async function drawPanelTo(ctx,p,i,x,y,W){const H=Math.round(W*3/4),k=W/600;const art=st.art[i];const src=art||(st.photos[(p.photo||1)-1]||st.photos[0]||{}).url;
+  ctx.save();ctx.beginPath();ctx.rect(x,y,W,H);ctx.clip();ctx.fillStyle='#eee';ctx.fillRect(x,y,W,H);
+  if(src){try{const im=await loadImg(src);const sc=Math.max(W/im.naturalWidth,H/im.naturalHeight),dw=im.naturalWidth*sc,dh=im.naturalHeight*sc;if(!art)ctx.filter='saturate(1.5) contrast(1.15) brightness(1.05)';ctx.drawImage(im,x+(W-dw)/2,y+(H-dh)/2,dw,dh);ctx.filter='none'}catch(e){}}
+  ctx.translate(x,y);const L=p.lines||[];if(L[0]&&L[0].text)bubble(ctx,L[0].text,10*k,44*k,false,W,k);if(L[1]&&L[1].text)bubble(ctx,L[1].text,W-10*k,120*k,true,W,k);if(p.narration)narrBox(ctx,p.narration,W,H,k);
+  ctx.restore();ctx.lineWidth=3;ctx.strokeStyle='#1C1B22';ctx.strokeRect(x+1.5,y+1.5,W-3,H-3);return H}
+async function renderLong(){await fontsReady();const s=st.script,P=s.panels||[];const CW=1080,M=48,W=CW-M*2,PH=Math.round(W*3/4),G=40;
+  const c=document.createElement('canvas'),ctx=c.getContext('2d');ctx.font='900 52px "Noto Sans KR", sans-serif';const tl=wrap(ctx,s.title||'하루툰',W);ctx.font='400 28px "Noto Sans KR", sans-serif';const ll=s.logline?wrap(ctx,s.logline,W):[];
+  const head=M+tl.length*66+(ll.length?14+ll.length*42:0)+M;c.width=CW;c.height=head+P.length*(PH+G)+90;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle='#1C1B22';ctx.textBaseline='top';ctx.font='900 52px "Noto Sans KR", sans-serif';tl.forEach((l,n)=>ctx.fillText(l,M,M+n*66));
+  ctx.fillStyle='#5C5A66';ctx.font='400 28px "Noto Sans KR", sans-serif';ll.forEach((l,n)=>ctx.fillText(l,M,M+tl.length*66+14+n*42));
+  let y=head;for(let i=0;i<P.length;i++){await drawPanelTo(ctx,P[i],i,M,y,W);y+=PH+G}
+  ctx.fillStyle='#A9A7B8';ctx.font='500 24px "Noto Sans KR", sans-serif';ctx.textAlign='center';ctx.fillText('하루툰으로 만들었어요',CW/2,y+10);ctx.textAlign='left';return c}
+const stamp=()=>{const d=new Date(),z=n=>String(n).padStart(2,'0');return d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())};
+/* 크롬·엣지는 저장 위치를 고르는 창을 띄우고, 그 밖의 브라우저는 다운로드 폴더에 저장 */
+async function saveFile(make,name,ascii,mime,ext,desc){if(typeof window.showSaveFilePicker==='function'){let hd=null;try{hd=await window.showSaveFilePicker({suggestedName:name,types:[{description:desc,accept:{[mime]:[ext]}}]})}catch(e){if(e&&e.name==='AbortError')return 'cancel'}
+  if(hd){const blob=await make();const w=await hd.createWritable();await w.write(blob);await w.close();return 'picked'}}
+  download(await make(),ascii);return 'dl'}
+const savedMsg=(r,what)=>r==='picked'?what+'을(를) 골라 주신 위치에 저장했어요.':r==='dl'?what+'을(를) 다운로드 폴더에 저장했어요.':'';
+const toBlob=(c,type,q)=>new Promise((r,j)=>c.toBlob(b=>b?r(b):j(new Error('blob')),type,q));
+async function saveImage(btn,msgEl){if(!st.script)return;const o=btn.textContent;btn.disabled=true;btn.textContent='이미지 만드는 중…';try{const r=await saveFile(async()=>toBlob(await renderLong(),'image/jpeg',.92),fname(st.script.title)+'.jpg','harutoon_'+stamp()+'.jpg','image/jpeg','.jpg','JPG 이미지');const m=savedMsg(r,'웹툰 이미지');if(msgEl)msgEl.replaceChildren(...(m?[h('p',{class:'note',text:m})]:[]))}catch(e){if(msgEl)msgEl.replaceChildren(h('div',{class:'err',text:'이미지를 만들지 못했어요. 다시 눌러 주세요.'}))}finally{btn.disabled=false;btn.textContent=o}}
+async function savePanel(i,btn){const o=btn.textContent;btn.textContent='저장 중…';try{const r=await saveFile(async()=>{await fontsReady();const W=1200,c=document.createElement('canvas');c.width=W;c.height=Math.round(W*3/4);await drawPanelTo(c.getContext('2d'),st.script.panels[i],i,0,0,W);return toBlob(c,'image/jpeg',.92)},fname(st.script.title)+'_컷'+(i+1)+'.jpg','harutoon_'+stamp()+'_cut'+(i+1)+'.jpg','image/jpeg','.jpg','JPG 이미지');btn.textContent=r==='cancel'?o:'저장됨'}catch(e){btn.textContent='실패'}setTimeout(()=>btn.textContent=o,1500)}
+$('saveImg').addEventListener('click',()=>saveImage($('saveImg'),$('savemsg')));
+$('saveImg4').addEventListener('click',()=>saveImage($('saveImg4'),null));
+
+/* 작업 파일 저장·불러오기 */
+async function asJpegURL(src){const im=await loadImg(src);const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return c.toDataURL('image/jpeg',.9)}
+function dataToBlob(d){const m=/^data:([^;,]+);base64,(.*)$/.exec(d||'');if(!m)return null;const bin=atob(m[2]);const u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:m[1]})}
+$('saveProj').addEventListener('click',async()=>{const btn=$('saveProj'),o=btn.textContent;btn.disabled=true;btn.textContent='저장하는 중…';
+  try{const make=async()=>{const photos=[];for(const p of st.photos)photos.push('data:image/jpeg;base64,'+await b64(p.blob));const art={};for(const k in st.art){try{art[k]=await asJpegURL(st.art[k])}catch(e){}}
+    const data={app:'harutoon',v:1,savedAt:new Date().toISOString(),title:$('title').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos,art};return new Blob([JSON.stringify(data)],{type:'application/json'})};
+    const r=await saveFile(make,fname(st.script&&st.script.title||$('title').value)+'_하루툰작업.json','harutoon_'+stamp()+'_project.json','application/json','.json','하루툰 작업 파일');const m=savedMsg(r,'작업 파일');if(m)$('savemsg').replaceChildren(h('p',{class:'note',text:m+' 다음에 첫 화면의 "저장해 둔 작업 불러오기"로 열면 이어서 고칠 수 있어요.'}))}
+  catch(e){$('savemsg').replaceChildren(h('div',{class:'err',text:'작업 파일을 만들지 못했어요. 다시 눌러 주세요.'}))}finally{btn.disabled=false;btn.textContent=o}});
+function restoreWork(d){if(!d||d.app!=='harutoon'||!d.script||!Array.isArray(d.script.panels))throw 0;
+  st.photos=arr(d.photos).filter(b=>b instanceof Blob).map(blob=>({blob,url:URL.createObjectURL(blob)}));
+  const sc=d.script;sc.title=str(sc.title);sc.logline=str(sc.logline);sc.characters=arr(sc.characters).filter(c=>c&&typeof c==='object').map(c=>({name:str(c.name),look:str(c.look)}));
+  sc.panels=sc.panels.filter(p=>p&&typeof p==='object').map(p=>({scene:str(p.scene),narration:str(p.narration),lines:arr(p.lines).filter(l=>l&&typeof l==='object').map(l=>({who:str(l.who),text:str(l.text)})),photo:Math.max(1,parseInt(p.photo,10)||1),star:p.star===true,image_prompt:str(p.image_prompt)}));
+  if(!sc.panels.length)throw 0;st.script=sc;st.art={};st.artBlob={};const A=d.art&&typeof d.art==='object'?d.art:{};for(const k in A){const b=A[k];if(b instanceof Blob&&/^\d+$/.test(k)&&+k<sc.panels.length){st.artBlob[+k]=b;st.art[+k]=URL.createObjectURL(b)}}
+  st.refIdx=Number.isInteger(d.refIdx)&&st.art[d.refIdx]?d.refIdx:(Object.keys(st.artBlob).map(Number)[0]??-1);st.ref=st.refIdx>=0?st.artBlob[st.refIdx]:null;
+  $('title').value=str(d.title);st.style=str(d.style)||st.style;[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',c.textContent===st.style));
+  st.analysis=d.analysis&&Array.isArray(d.analysis.questions)?{summary:str(d.analysis.summary),people:str(d.analysis.people),questions:d.analysis.questions.map(str).filter(Boolean).slice(0,3)}:null;st.answers=arr(d.answers).map(str);
+  if(st.analysis){$('summary').textContent=(st.analysis.summary+(st.analysis.people?' '+st.analysis.people:'')).trim();buildQs()}$('back3').hidden=!st.analysis;
+  drawStrip();drawScript();drawState();$('e1').replaceChildren();$('savemsg').replaceChildren();go(3)}
+$('loadFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const d=JSON.parse(await f.text());d.photos=arr(d.photos).map(dataToBlob).filter(Boolean);const A={};if(d.art&&typeof d.art==='object')for(const k in d.art){const b=dataToBlob(d.art[k]);if(b)A[k]=b}d.art=A;restoreWork(d);autosave()}
+  catch(err){$('e1').replaceChildren(h('div',{class:'err',text:'하루툰 작업 파일이 아니거나 파일이 손상됐어요.'}))}});
+
+/* 작업 자동 저장: 이 브라우저 안(IndexedDB)에만 보관. 새로고침해도 이어서 할 수 있게 */
+const IDB={open(){return new Promise((r,j)=>{try{const q=indexedDB.open('harutoon',1);q.onupgradeneeded=()=>q.result.createObjectStore('work');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)}catch(e){j(e)}})},
+  async put(v){const db=await this.open();return new Promise((r,j)=>{const t=db.transaction('work','readwrite');t.objectStore('work').put(v,'current');t.oncomplete=()=>r();t.onerror=()=>j(t.error)})},
+  async get(){const db=await this.open();return new Promise((r,j)=>{const q=db.transaction('work').objectStore('work').get('current');q.onsuccess=()=>r(q.result);q.onerror=()=>j(q.error)})},
+  async del(){const db=await this.open();return new Promise(r=>{const t=db.transaction('work','readwrite');t.objectStore('work').delete('current');t.oncomplete=()=>r();t.onerror=()=>r()})}};
+let saveT=null,restoring=true;
+function autosave(){if(restoring||!st.script)return;clearTimeout(saveT);saveT=setTimeout(async()=>{try{if(st.analysis&&!$('s2').hidden)st.answers=st.analysis.questions.map((_,i)=>($('a'+i)||{}).value||'');
+  await IDB.put({app:'harutoon',v:1,savedAt:Date.now(),title:$('title').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos:st.photos.map(p=>p.blob),art:{...st.artBlob}});
+  $('autosaved').textContent='작업이 이 브라우저에 자동 저장됐어요 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('autosaved').textContent=''}},600)}
+(async()=>{let d=null;try{d=await IDB.get()}catch(e){}restoring=false;if(!d||!d.script)return;
+  const when=new Date(d.savedAt).toLocaleString('ko-KR',{month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const box=h('div',{class:'resume'},h('div',{},h('b',{text:'지난 작업이 있어요'}),h('div',{class:'note',text:'"'+(str(d.script.title)||'제목 없음')+'" · '+when+' 저장'})),
+    h('div',{class:'row'},h('button',{class:'btn',text:'이어서 하기',onclick:()=>{try{restoreWork(d);box.remove()}catch(e){box.replaceChildren(h('div',{class:'err',text:'지난 작업을 열지 못했어요.'}))}}}),
+      h('button',{class:'btn ghost',text:'새로 시작',onclick:async()=>{await IDB.del().catch(()=>{});box.remove()}})));
+  $('s1').prepend(box)})();
+}
+</script>
+</body>
+</html>
