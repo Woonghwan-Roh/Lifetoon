@@ -109,6 +109,7 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .stmake .artph{width:100%;height:100%;border-radius:0;outline:0;align-items:flex-start;padding-top:12px}.mini.warn{background:var(--ink);color:var(--bg)}
 .artcard{width:112px}.artcard img,.artcard .artph{width:112px}.artcard span{white-space:nowrap}
 .pv-grid .chips{flex-wrap:nowrap;gap:6px;margin-top:2px}.pv-grid .mini{min-height:30px;padding:3px 10px;font-size:12.5px}.pv-grid .chips .mini:last-child{margin-left:auto;color:var(--sub)}.pv-right .pv-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))!important}
+.mksel,.mkta{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;box-sizing:border-box}.mkfab{position:fixed;right:16px;bottom:16px;width:auto!important;z-index:40;padding:0 18px;box-shadow:0 4px 16px rgba(0,0,0,.2)}
 .avbtn{padding:0;border:0;background:none;cursor:zoom-in;flex:none;border-radius:12px}.pv{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}.pv-in{max-width:720px;margin:0 auto;padding:14px 16px 40px}.pv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:1}.pv-big{width:100%;border-radius:16px;background:var(--soft);display:block}
 .pv-in{max-width:1120px}.pv-body{display:grid;gap:14px}.pv-left{position:sticky;top:50px;z-index:1;background:var(--bg);padding-bottom:8px;align-self:start}.pv-stage{border-radius:16px;background:var(--soft);overflow:hidden}.pv-stage .pv-big{height:28vh;object-fit:contain;border-radius:0}
 .pv-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:thin}.pv-strip button{flex:none;width:54px;height:54px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--soft);cursor:pointer;outline:1.5px solid var(--line);outline-offset:-1.5px}.pv-strip img{width:100%;height:100%;object-fit:cover;display:block}.pv-strip button[aria-current=true]{outline:3px solid var(--ink);outline-offset:1px}
@@ -956,6 +957,28 @@ function updateMoreSum(){const s=[...$('styles').children].find(c=>c.getAttribut
 function updateCutsNote(){$('cutsNote').textContent=cutN?`이야기 길이와 상관없이 딱 ${cutN}컷으로 그려요.`:'지금은 ‘알아서’예요. 이야기 양을 보고 4~8컷(보통 6컷)으로 나눠 그려요. 원하면 컷 수를 직접 고를 수 있어요.'}
 $('cuts').addEventListener('click',()=>setTimeout(updateCutsNote,0));updateCutsNote();
 if(LOCAL){const bb=$('backupBox');if(bb)$('keycard').append(bb)}
+
+/* 공용 예시 만들기: 주소 뒤에 ?maker 를 붙였을 때만 보여요 */
+function openMaker(){const old=document.querySelector('.mk');if(old)old.remove();document.body.style.overflow='hidden';
+  const ok=PEOPLE.filter(p=>p.ref instanceof Blob);const msg=h('div',{});const grid=h('div',{class:'stgrid',style:'margin-top:14px'});const out={};let run=false;
+  const sel=h('select',{class:'mksel'},...ok.map(p=>h('option',{value:p.id,text:p.name})));
+  const scene=h('textarea',{rows:'3',class:'mkta'});scene.value='카페 창가 자리에 앉아 커피잔을 들고 턱을 괸 채 멍하니 창밖을 보는 장면. 오후 햇살, 나무 테이블과 작은 화분.';
+  const NOC="Use the attached image ONLY to know who the character is (face shape, hairstyle, glasses, outfit and its colors). Do NOT copy its drawing or rendering style: completely re-render everything in the art style above.";
+  const one=async a=>{const p=PEOPLE.find(x=>x.id===sel.value);if(!p)return false;const base=sampleOf(p,a.id);
+    const prompt=`ART STYLE (most important): ${a.en}.\nOne single comic illustration panel, landscape frame, showing this scene (written in Korean): "${scene.value.trim()}". The main character is "${p.name}"${p.look?' ('+p.look+')':''}. ${base?'The attached image shows this character already in this art style: keep the character exactly.':NOC} Do NOT draw any text, letters, captions or speech bubbles.`;
+    let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,[{blob:base||p.ref}])}catch(e){err=e;console.error('[하루툰] 예시 실패',e)}}
+    const b=url&&dataToBlob(url);if(!b){msg.replaceChildren(h('div',{class:'err',text:a.name+' 그리지 못했어요. '+whyErr(err||{code:'noimage'})}));return false}spent+=perPanel(1);out[a.id]=b;draw();return true};
+  const draw=()=>{grid.replaceChildren(...ART.map(a=>h('div',{class:'sttile'},out[a.id]?h('img',{src:burl(out[a.id]),alt:a.name}):h('i',{class:'artph a-'+a.id,style:'width:100%;aspect-ratio:3/2;height:auto',text:'아직'}),h('div',{class:'stname'},h('b',{text:a.name}),out[a.id]&&!run?h('button',{class:'mini',text:'다시',onclick:async()=>{run=true;draw();busy(msg,a.name+' 다시 그리는 중…');if(await one(a))msg.replaceChildren();run=false;draw()}}):null))));save.style.display=Object.keys(out).length?'':'none'};
+  const go=h('button',{class:'btn',style:'margin-top:12px',text:`8개 화풍으로 그리기 (${won(perPanel(1)*ART.length)})`,onclick:async()=>{if(!canDraw()){setKeyOpen(true);msg.replaceChildren(h('div',{class:'err',text:'그림 AI 키가 있어야 해요. 오른쪽 위 "설정"에서 넣어 주세요.'}));return}
+    run=true;go.disabled=true;let i=0;for(const a of ART){i++;busy(msg,`${i}/${ART.length} · ${a.name} 그리는 중… (한 장에 30초~1분)`);if(!await one(a))break;if(i===ART.length)msg.replaceChildren(h('p',{class:'note',text:'다 그렸어요. 마음에 안 드는 칸은 "다시"를 누르고, 괜찮으면 "모두 저장"을 눌러 주세요.'}))}run=false;go.disabled=false;draw()}});
+  const save=h('button',{class:'btn ghost',style:'margin-top:10px',text:'모두 저장',onclick:async()=>{for(const a of ART)if(out[a.id]){download(out[a.id],`ex_${a.id}.png`);await new Promise(r=>setTimeout(r,500))}}});
+  const close=()=>{wrap.remove();document.body.style.overflow=''};
+  const wrap=h('div',{class:'pv mk',role:'dialog','aria-modal':'true','aria-label':'공용 예시 만들기'},h('div',{class:'pv-in',style:'max-width:900px'},
+    h('div',{class:'pv-top'},h('b',{style:'font-size:20px',text:'공용 예시 만들기'}),h('button',{class:'mini',text:'닫기',onclick:close})),
+    h('p',{class:'note',text:'고른 인물이 같은 장면에 있는 그림을 8개 화풍으로 그려요. 저장한 파일을 Claude에게 보내면 모든 사람이 보는 화풍 예시로 들어가요.'}),
+    ok.length?h('div',{},h('label',{class:'f',text:'예시 인물'}),sel,h('label',{class:'f',text:'장면'}),scene,go,msg,grid,save):h('div',{class:'err',text:'인물 탭에서 기준 그림이 있는 인물을 먼저 만들어 주세요.'})));
+  document.body.append(wrap);draw()}
+if(/[?&]maker\b/.test(location.search)){const fb=h('button',{class:'btn mkfab',text:'공용 예시 만들기',onclick:openMaker});document.body.append(fb);setTimeout(()=>{if(PEOPLE.length)openMaker()},1500)}
 
 }
 </script>
