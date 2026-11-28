@@ -145,8 +145,11 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
     <div class="strip" id="strip"></div>
     <label class="f" for="title">제목 (선택)</label>
     <input type="text" id="title" placeholder="예: 늦잠 잔 토요일">
-    <label class="f">어떤 느낌으로 그릴까요?</label>
+    <label class="f">이야기 분위기</label>
     <div class="chips" id="styles"><button class="chip" aria-pressed="true">따뜻한 일상툰</button><button class="chip" aria-pressed="false">개그툰</button><button class="chip" aria-pressed="false">감성툰</button></div>
+    <label class="f">그림체</label>
+    <div id="arts"></div>
+    <p class="note" style="margin:6px 0 0" id="artsNote">오늘 웹툰의 모든 컷을 이 그림체로 그려요. 인물 사전의 얼굴·옷은 그대로 두고 그림체만 바꿔요.</p>
     <p class="note" style="margin-top:14px">글과 사진은 대본 쓰기와 그림 그리기를 위해 AI 회사로 보내져요. 말로 하기는 브라우저의 받아쓰기 기능을 써요(크롬은 구글 음성 인식을 거쳐요). 이어서 할 수 있도록 이 브라우저 안에만 자동 저장되고, 하루툰 서버에는 올라가지 않아요.</p>
     <label class="f">몇 컷으로 만들까요?</label>
     <div class="chips" id="cuts" style="margin-bottom:16px"><button class="chip" aria-pressed="true" data-v="0">알아서</button><button class="chip" aria-pressed="false" data-v="2">2컷</button><button class="chip" aria-pressed="false" data-v="3">3컷</button><button class="chip" aria-pressed="false" data-v="4">4컷</button><button class="chip" aria-pressed="false" data-v="6">6컷</button><button class="chip" aria-pressed="false" data-v="8">8컷</button></div>
@@ -252,6 +255,8 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
       <input type="text" id="pName" placeholder="예: 나, 엄마, 지훈, 콩이">
       <label class="f" for="pLook">생김새 (선택)</label>
       <textarea id="pLook" placeholder="예: 단발머리, 동그란 안경, 회색 후드티. 사진을 고르면 비워 둬도 AI가 채워요."></textarea>
+      <label class="f">화풍 (기준 그림·행동 그림에 써요)</label>
+      <div id="pArts"></div>
       <label class="f">사진 (선택)</label>
       <label class="drop" id="pDrop" for="pPhoto" style="padding:20px 14px"><strong>사진 고르기</strong><span>눌러서 고르거나 끌어다 놓기 · 얼굴이 잘 보이는 1장</span></label>
       <input type="file" id="pPhoto" accept="image/*,.heic,.heif" hidden>
@@ -269,7 +274,9 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
 const $=id=>document.getElementById(id);
 const h=(tag,props={},...kids)=>{const e=document.createElement(tag);for(const k in props){if(k==='class')e.className=props[k];else if(k==='text')e.textContent=props[k];else if(k.startsWith('on'))e.addEventListener(k.slice(2),props[k]);else e.setAttribute(k,props[k])}kids.flat().forEach(c=>c!=null&&e.append(c));return e};
 const MIC='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1C1B22" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
-const st={artBlob:{},refIdx:-1,ref:null,photos:[],style:'따뜻한 일상툰',analysis:null,answers:[],script:null,art:{}};
+const ART=[{id:'webtoon',name:'기본 웹툰',en:'Korean webtoon style, clean line art, soft flat colors'},{id:'watercolor',name:'수채화',en:'soft watercolor illustration, gentle pastel washes, light pencil lines'},{id:'chibi',name:'귀여운 SD',en:'cute chibi (super-deformed) style, big heads, small bodies, round shapes, bright colors'},{id:'anime',name:'애니메이션',en:'Japanese anime style, cel shading, vivid colors, expressive eyes'},{id:'manga',name:'흑백 만화',en:'black-and-white manga style, ink lines, screentone shading, no color at all'},{id:'storybook',name:'동화책',en:"children's picture-book illustration, crayon and gouache texture, warm colors"},{id:'sketch',name:'연필 스케치',en:'pencil sketch on paper, soft graphite shading, almost no color'},{id:'pixel',name:'픽셀 아트',en:'retro 16-bit pixel art, limited color palette, crisp pixels'}];
+const artOf=id=>ART.find(a=>a.id===id)||ART[0],artEn=id=>artOf(id).en,artName=id=>artOf(id).name;
+const st={artStyle:'webtoon',artBlob:{},refIdx:-1,ref:null,photos:[],style:'따뜻한 일상툰',analysis:null,answers:[],script:null,art:{}};
 let sample=null,dict=null,activeTa=null,timer=null;
 const NOAI='이 화면에서는 AI 기능을 쓸 수 없어요. Claude에 로그인한 상태에서 열어 주세요.';
 const use=name=>{try{const C=window.claude;return C&&typeof C.use==='function'?Promise.resolve(C.use(name)).catch(()=>null):Promise.resolve(null)}catch(e){return Promise.resolve(null)}};
@@ -432,7 +439,7 @@ function errText(e){if(e&&e.code==='ghttp')return e.status===401?'그림 AI 키�
 async function drawOne(i){const s=st.script,p=s.panels[i];const cast=(s.characters||[]).map(c=>c.name+': '+c.look).join('; ');
   const photo=photoOf(p);const ref=st.ref&&st.refIdx!==i?st.ref:null;const ppl=peopleFor(p,s);const look=!photo&&!ref&&!ppl.length&&st.photos[0]?st.photos[0]:null;const refs=[];if(ref)refs.push({blob:ref});if(photo)refs.push({blob:photo.blob});if(look)refs.push({blob:look.blob});const off=refs.length;ppl.forEach(x=>refs.push({blob:x.ref}));const sheets=ppl.length?' Character sheets are attached: '+ppl.map((x,k)=>`image ${off+k+1} = ${x.name}`).join(', ')+'. Draw these people with exactly the faces, hairstyles and outfits of their character sheets, but in the pose and scene described (not the sheet pose).':'';
   const how=photo?'Redraw the attached real photo as a Korean webtoon illustration panel: keep the people, setting and mood, but in webtoon art style.':`There is no photo of this moment. Draw this scene as a Korean webtoon illustration panel from the description: ${p.scene}.${look?' The attached photo shows only what the people look like: keep their faces, hair and clothes, but draw the described scene, NOT the scene in the photo.':''}`;
-  const prompt=`${p.image_prompt}\nCharacters (keep identical in every panel): ${cast}.\n${how} ${ref?'The FIRST attached image is the reference panel: keep exactly the same character designs, faces, hairstyles, outfits and art style as it.':''}${sheets}\nLandscape frame. Do NOT draw any text, letters, captions or speech bubbles.`;
+  const prompt=`${p.image_prompt}\nCharacters (keep identical in every panel): ${cast}.\n${how} ${ref?'The FIRST attached image is the reference panel: keep exactly the same character designs, faces, hairstyles, outfits and art style as it.':''}${sheets}\nArt style for the whole panel: ${artEn(st.artStyle)}.${ppl.length||ref?' Keep each person recognizable (same face, hair, outfit) but render everything in this art style.':''}\nLandscape frame. Do NOT draw any text, letters, captions or speech bubbles.`;
   let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,refs)}catch(e){err=e}}
   if(!url)throw err||{code:'noimage'};
   spent+=perPanel(refs.length);const ab=dataToBlob(url);st.artBlob[i]=ab;st.art[i]=ab?URL.createObjectURL(ab):url;if(st.script&&st.script.panels&&st.script.panels[i])delete st.script.panels[i].figs;if(!st.ref){st.ref=ab;st.refIdx=i}drawScript();drawCost();return url}
@@ -500,7 +507,7 @@ async function asJpegURL(src){const im=await loadImg(src);const c=document.creat
 function dataToBlob(d){const m=/^data:([^;,]+);base64,(.*)$/.exec(d||'');if(!m)return null;const bin=atob(m[2]);const u=new Uint8Array(bin.length);for(let k=0;k<bin.length;k++)u[k]=bin.charCodeAt(k);return new Blob([u],{type:m[1]})}
 $('saveProj').addEventListener('click',async()=>{const btn=$('saveProj'),o=btn.textContent;btn.disabled=true;btn.textContent='저장하는 중…';
   try{const make=async()=>{const photos=[];for(const p of st.photos)photos.push('data:image/jpeg;base64,'+await b64(p.blob));const art={};for(const k in st.art){try{art[k]=await asJpegURL(st.art[k])}catch(e){}}
-    const data={app:'harutoon',v:1,savedAt:new Date().toISOString(),title:$('title').value,story:$('story').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos,art};return new Blob([JSON.stringify(data)],{type:'application/json'})};
+    const data={app:'harutoon',v:1,savedAt:new Date().toISOString(),title:$('title').value,story:$('story').value,style:st.style,artStyle:st.artStyle,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos,art};return new Blob([JSON.stringify(data)],{type:'application/json'})};
     const r=await saveFile(make,fname(st.script&&st.script.title||$('title').value)+'_하루툰작업.json','harutoon_'+stamp()+'_project.json','application/json','.json','하루툰 작업 파일');const m=savedMsg(r,'작업 파일');if(m)$('savemsg').replaceChildren(h('p',{class:'note',text:m+' 다음에 첫 화면의 "저장해 둔 작업 불러오기"로 열면 이어서 고칠 수 있어요.'}))}
   catch(e){$('savemsg').replaceChildren(h('div',{class:'err',text:'작업 파일을 만들지 못했어요. 다시 눌러 주세요.'}))}finally{btn.disabled=false;btn.textContent=o}});
 function restoreWork(d){if(!d||d.app!=='harutoon'||!d.script||!Array.isArray(d.script.panels))throw 0;
@@ -510,7 +517,7 @@ function restoreWork(d){if(!d||d.app!=='harutoon'||!d.script||!Array.isArray(d.s
   if(sc.shorts&&typeof sc.shorts==='object')sc.shorts={hook:str(sc.shorts.hook),outro:str(sc.shorts.outro)};else delete sc.shorts;
   if(!sc.panels.length)throw 0;st.script=sc;st.entryId=Number.isFinite(d.entryId)?d.entryId:Date.now();st.art={};st.artBlob={};const A=d.art&&typeof d.art==='object'?d.art:{};for(const k in A){const b=A[k];if(b instanceof Blob&&/^\d+$/.test(k)&&+k<sc.panels.length){st.artBlob[+k]=b;st.art[+k]=URL.createObjectURL(b)}}
   st.refIdx=Number.isInteger(d.refIdx)&&st.art[d.refIdx]?d.refIdx:(Object.keys(st.artBlob).map(Number)[0]??-1);st.ref=st.refIdx>=0?st.artBlob[st.refIdx]:null;
-  $('title').value=str(d.title);$('story').value=str(d.story);updateGo();st.style=str(d.style)||st.style;[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',c.textContent===st.style));
+  $('title').value=str(d.title);$('story').value=str(d.story);updateGo();st.style=str(d.style)||st.style;st.artStyle=ART.some(a=>a.id===d.artStyle)?d.artStyle:'webtoon';renderArts();[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',c.textContent===st.style));
   st.analysis=d.analysis&&Array.isArray(d.analysis.questions)?{summary:str(d.analysis.summary),people:str(d.analysis.people),questions:d.analysis.questions.map(str).filter(Boolean).slice(0,3)}:null;st.answers=arr(d.answers).map(str);
   if(st.analysis){$('summary').textContent=(st.analysis.summary+(st.analysis.people?' '+st.analysis.people:'')).trim();buildQs()}backLabel();
   drawStrip();drawScript();drawState();renderNarr();$('e1').replaceChildren();$('savemsg').replaceChildren();go(3)}
@@ -525,7 +532,7 @@ const IDB={open(){return new Promise((r,j)=>{try{const q=indexedDB.open('harutoo
   async del(){const db=await this.open();return new Promise(r=>{const t=db.transaction('work','readwrite');t.objectStore('work').delete('current');t.oncomplete=()=>r();t.onerror=()=>r()})}};
 let saveT=null,restoring=true;
 function autosave(){if(restoring||!st.script)return;clearTimeout(saveT);saveT=setTimeout(async()=>{try{if(st.analysis&&!$('s2').hidden)st.answers=st.analysis.questions.map((_,i)=>($('a'+i)||{}).value||'');
-  await IDB.put({app:'harutoon',v:1,savedAt:Date.now(),title:$('title').value,story:$('story').value,style:st.style,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos:st.photos.map(p=>p.blob),art:{...st.artBlob},entryId:st.entryId});
+  await IDB.put({app:'harutoon',v:1,savedAt:Date.now(),title:$('title').value,story:$('story').value,style:st.style,artStyle:st.artStyle,analysis:st.analysis,answers:st.answers,script:st.script,refIdx:st.refIdx,photos:st.photos.map(p=>p.blob),art:{...st.artBlob},entryId:st.entryId});
   $('autosaved').textContent='작업이 이 브라우저에 자동 저장됐어요 · '+new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}catch(e){$('autosaved').textContent=''}},600)}
 function autosaveDraft(){clearTimeout(autosaveDraft.t);autosaveDraft.t=setTimeout(()=>{try{localStorage.setItem('harutoon.story',$('story').value)}catch(e){}},500)}
 try{const sd=localStorage.getItem('harutoon.story');if(sd&&!$('story').value){$('story').value=sd;updateGo()}}catch(e){}
@@ -696,7 +703,7 @@ function entrySoon(){renderShareMake();clearTimeout(entrySoon.t);entrySoon.t=set
 async function saveEntry(){const s=st.script;if(restoring||!s||!st.entryId)return;const P=s.panels||[];if(!P.length||!P.every((_,i)=>st.artBlob[i] instanceof Blob))return;
   const old=await DB.get('diary',st.entryId).catch(()=>null);const art={};P.forEach((_,i)=>art[i]=st.artBlob[i]);
   const cast=[...new Set([...arr(s.characters).map(c=>c.name),...P.flatMap(p=>[...arr(p.cast),...arr(p.lines).map(l=>l.who)])].map(str).filter(Boolean))];
-  const e={id:st.entryId,date:old&&old.date||dayKey(new Date(st.entryId)),title:s.title||'제목 없음',logline:s.logline||'',story:$('story').value,style:st.style,script:JSON.parse(JSON.stringify(s)),art,cast,cuts:P.length,shorts:sBlob||(old&&old.shorts)||null,shortsExt:sBlob?sExt:(old&&old.shortsExt)||'mp4',created:old&&old.created||Date.now(),updated:Date.now()};
+  const e={id:st.entryId,date:old&&old.date||dayKey(new Date(st.entryId)),title:s.title||'제목 없음',logline:s.logline||'',story:$('story').value,style:st.style,artStyle:st.artStyle,script:JSON.parse(JSON.stringify(s)),art,cast,cuts:P.length,shorts:sBlob||(old&&old.shorts)||null,shortsExt:sBlob?sExt:(old&&old.shortsExt)||'mp4',created:old&&old.created||Date.now(),updated:Date.now()};
   await DB.put('diary',e.id,e);await reloadData();
   const n=st.photos.length;let m='일기장에 저장했어요';if(n){st.photos.forEach(p=>{try{URL.revokeObjectURL(p.url)}catch(x){}});st.photos=[];P.forEach(p=>p.photo=0);drawStrip();updateGo();autosave();m+=` · 원본 사진 ${n}장은 지웠어요`}renderShareMake();
   $('entrySaved').replaceChildren(document.createTextNode(m+' · '),h('button',{class:'linkbtn',text:'일기장 보기',onclick:()=>showTab('diary')}))}
@@ -732,7 +739,7 @@ function openEntry(e,toShare){const P=arr(e.script.panels),msg=h('div',{});let d
     ...P.flatMap((p,i)=>[h('img',{src:burl(e.art[i]),alt:p.scene||('컷 '+(i+1))}),h('p',{class:'ln',text:[...arr(p.lines).map(l=>(l.who?l.who+': ':'')+l.text),p.narration].filter(Boolean).join('  ·  ')||' '})]),
     e.shorts?h('video',{src:burl(e.shorts),controls:'',playsinline:'',style:'width:min(100%,300px);display:block;margin:8px auto 14px;border-radius:16px;background:#000'}):null,
     shareBox(e),
-    h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn ghost',text:'이어서 고치기 (컷 다시 그리기·쇼츠 만들기)',onclick:()=>{try{sBlob=null;restoreWork({app:'harutoon',v:1,entryId:e.id,script:JSON.parse(JSON.stringify(e.script)),art:{...e.art},photos:[],title:e.title,story:e.story,style:e.style});resetShorts();renderNarr();showTab('make');go(3)}catch(x){msg.replaceChildren(h('div',{class:'err',text:'이 기록을 열지 못했어요.'}))}}})),
+    h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn ghost',text:'이어서 고치기 (컷 다시 그리기·쇼츠 만들기)',onclick:()=>{try{sBlob=null;restoreWork({app:'harutoon',v:1,entryId:e.id,script:JSON.parse(JSON.stringify(e.script)),art:{...e.art},photos:[],title:e.title,story:e.story,style:e.style,artStyle:e.artStyle});resetShorts();renderNarr();showTab('make');go(3)}catch(x){msg.replaceChildren(h('div',{class:'err',text:'이 기록을 열지 못했어요.'}))}}})),
     h('div',{style:'margin-top:10px'},del),msg];
   $('dDetail').replaceChildren(...kids.filter(Boolean));$('dList').hidden=true;$('dDetail').hidden=false;window.scrollTo({top:0});if(toShare)setTimeout(()=>{const b=$('dDetail').querySelector('.sharebox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},200)}
 
@@ -745,8 +752,8 @@ $('dBackup').addEventListener('click',async()=>{const btn=$('dBackup'),o=btn.tex
 $('dRestore').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
   try{const d=JSON.parse(await f.text());if(!d||d.app!=='harutoon-vault')throw 0;let ne=0,np=0;
     for(const e of arr(d.diary)){if(!e||!Number.isFinite(e.id)||!e.script||!/^\d{4}-\d{2}-\d{2}$/.test(e.date))continue;const art={};for(const k in (e.art||{})){const b=dataToBlob(e.art[k]);if(b&&/^\d+$/.test(k))art[k]=b}
-      await DB.put('diary',e.id,{id:e.id,date:e.date,title:str(e.title),logline:str(e.logline),story:str(e.story),style:str(e.style),script:e.script,art,cast:arr(e.cast).map(str),cuts:Object.keys(art).length,shorts:dataToBlob(e.shorts),shortsExt:e.shortsExt==='webm'?'webm':'mp4',created:+e.created||e.id,updated:+e.updated||e.id});ne++}
-    for(const p of arr(d.people)){if(!p||typeof p.id!=='string'||!str(p.name))continue;await DB.put('people',p.id,{id:p.id,name:str(p.name),look:str(p.look),ref:dataToBlob(p.ref),poses:arr(p.poses).map(q=>({what:str(q&&q.what),at:+(q&&q.at)||Date.now(),img:dataToBlob(q&&q.img)})).filter(q=>q.img),created:+p.created||Date.now(),updated:+p.updated||Date.now()});np++}
+      await DB.put('diary',e.id,{id:e.id,date:e.date,title:str(e.title),logline:str(e.logline),story:str(e.story),style:str(e.style),artStyle:str(e.artStyle),script:e.script,art,cast:arr(e.cast).map(str),cuts:Object.keys(art).length,shorts:dataToBlob(e.shorts),shortsExt:e.shortsExt==='webm'?'webm':'mp4',created:+e.created||e.id,updated:+e.updated||e.id});ne++}
+    for(const p of arr(d.people)){if(!p||typeof p.id!=='string'||!str(p.name))continue;await DB.put('people',p.id,{id:p.id,name:str(p.name),look:str(p.look),ref:dataToBlob(p.ref),art:ART.some(a=>a.id===p.art)?p.art:'webtoon',poses:arr(p.poses).map(q=>({what:str(q&&q.what),at:+(q&&q.at)||Date.now(),img:dataToBlob(q&&q.img)})).filter(q=>q.img),created:+p.created||Date.now(),updated:+p.updated||Date.now()});np++}
     await reloadData();renderDiary();$('dMsg').replaceChildren(h('p',{class:'note',text:`기록 ${ne}편, 인물 ${np}명을 불러왔어요.`}))}
   catch(e){$('dMsg').replaceChildren(h('div',{class:'err',text:'하루툰 백업 파일이 아니거나 파일이 손상됐어요.'}))}});
 
@@ -755,12 +762,12 @@ const canDraw=()=>LOCAL&&!!$('gkey').value.trim()&&!keyProblem();
 function renderPeople(){const cnt=n=>DIARY.filter(e=>nameIn(n,arr(e.cast))).length;
   $('pList').replaceChildren(...(PEOPLE.length?PEOPLE.map(p=>{let delArm=false;const del=h('button',{class:'mini',text:'지우기',onclick:async()=>{if(!delArm){delArm=true;del.textContent='한 번 더 누르면 지워져요';return}await DB.del('people',p.id);await reloadData();renderPeople()}});
     return h('article',{class:'person'},p.ref instanceof Blob?h('button',{class:'avbtn','aria-label':p.name+' 크게 보기',onclick:()=>openPerson(p)},h('img',{class:'av',src:burl(p.ref),alt:p.name+' 기준 그림'})):h('div',{class:'av',text:p.name.slice(0,1)}),
-      h('div',{style:'flex:1'},h('b',{style:'font-size:17px',text:p.name}),h('div',{class:'note',text:p.look||'생김새 설명 없음'}),h('div',{class:'note',text:cnt(p.name)+'편 등장'+(p.ref instanceof Blob?'':' · 기준 그림 없음')}),
+      h('div',{style:'flex:1'},h('b',{style:'font-size:17px',text:p.name}),h('div',{class:'note',text:p.look||'생김새 설명 없음'}),h('div',{class:'note',text:artName(p.art)+' · '+cnt(p.name)+'편 등장'+(p.ref instanceof Blob?'':' · 기준 그림 없음')}),
         h('div',{class:'chips',style:'margin-top:8px'},p.ref instanceof Blob?h('button',{class:'mini',text:'크게 보기 · 행동 시키기'+(arr(p.poses).length?' ('+arr(p.poses).length+')':''),onclick:()=>openPerson(p)}):null,h('button',{class:'mini',text:'고치기',onclick:()=>editPerson(p)}),del)))}):[h('p',{class:'note',text:'아직 인물이 없어요. 아래에서 나부터 만들어 보세요.'})]));
   if(!pEdit&&!$('pName').value&&!PEOPLE.some(p=>p.name==='나'))$('pName').value='나';
-  $('pDrawNote').textContent=canDraw()?'기준 그림 한 장을 만드는 데 약 '+won(perPanel(1)).replace('약 ','')+'이 들어요. 사진은 그림을 만든 뒤 바로 지워요.':'그림 AI 키가 없어서 기준 그림 없이 이름·생김새만 저장돼요. 위쪽 API 키 칸에 그림 AI 키를 넣으면 그림도 만들어요.'}
-function editPerson(p){pEdit=p;$('pFormTitle').textContent=p.name+' 고치기';$('pName').value=p.name;$('pLook').value=p.look||'';pPhotoFile=null;setPPhoto(null);$('pCancel').hidden=false;$('pSave').textContent='저장하기';$('pMsg').replaceChildren();$('pForm').scrollIntoView({behavior:'smooth',block:'start'})}
-function resetPForm(){pEdit=null;pPhotoFile=null;$('pFormTitle').textContent='새 인물 만들기';$('pName').value='';$('pLook').value='';setPPhoto(null);$('pCancel').hidden=true;$('pSave').textContent='기준 그림 만들고 저장'}
+  $('pDrawNote').textContent=canDraw()?'기준 그림 한 장을 만드는 데 약 '+won(perPanel(1)).replace('약 ','')+'이 들어요. 사진은 그림을 만든 뒤 바로 지워요.':'그림 AI 키가 없어서 기준 그림 없이 이름·생김새만 저장돼요. 오른쪽 위 "설정"에서 그림 AI 키를 넣으면 그림도 만들어요.'}
+function editPerson(p){pEdit=p;$('pFormTitle').textContent=p.name+' 고치기';$('pName').value=p.name;$('pLook').value=p.look||'';setPArt(p.art||'webtoon');pPhotoFile=null;setPPhoto(null);$('pCancel').hidden=false;$('pSave').textContent='저장하기';$('pMsg').replaceChildren();$('pForm').scrollIntoView({behavior:'smooth',block:'start'})}
+function resetPForm(){pEdit=null;pPhotoFile=null;$('pFormTitle').textContent='새 인물 만들기';$('pName').value='';$('pLook').value='';setPPhoto(null);setPArt('webtoon');$('pCancel').hidden=true;$('pSave').textContent='기준 그림 만들고 저장'}
 $('pCancel').addEventListener('click',()=>{resetPForm();$('pMsg').replaceChildren()});
 function setPPhoto(f){pPhotoFile=f||null;const im=$('pPrevImg');if(im.src&&im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);if(pPhotoFile){im.src=URL.createObjectURL(pPhotoFile);$('pPrev').hidden=false;$('pDrop').hidden=true}else{$('pWho').value='';im.removeAttribute('src');$('pPrev').hidden=true;$('pDrop').hidden=false}}
 const pickP=async f=>{if(!f)return;if(!isImg(f)){$('pMsg').replaceChildren(h('div',{class:'err',text:'사진 파일이 아니에요. JPG·PNG·HEIC 사진을 골라 주세요.'}));return}busy($('pMsg'),isHeic(f)?'아이폰 사진(HEIC)을 여는 중이에요… 몇 초 걸려요.':'사진을 여는 중이에요…');try{const r=await shrink(f);URL.revokeObjectURL(r.url);$('pMsg').replaceChildren();setPPhoto(r.blob)}catch(e){console.error('[하루툰] 사진 열기 실패',e);$('pMsg').replaceChildren(h('div',{class:'err',text:whyErr(e)}))}};
@@ -774,12 +781,12 @@ $('pSave').addEventListener('click',async()=>{const msg=$('pMsg'),btn=$('pSave')
   btn.disabled=true;let photo=null,drawErr=null;let who=pPhotoFile?$('pWho').value.trim():'';if(pPhotoFile&&!who&&/사진|왼쪽|오른쪽|가운데|뒤쪽|앞쪽|옆에/.test(look)){who=look;look=''}
   try{if(pPhotoFile){busy(msg,'사진을 준비하는 중이에요…');photo=(await shrink(pPhotoFile)).blob}
     if(photo&&!look&&aiReady()){busy(msg,'사진에서 생김새를 읽는 중이에요…');try{look=str(parseJSON(await askAI((who?`사진에 여러 사람이 있을 수 있어요. 그중 "${who}"에 해당하는 한 사람만 보세요. `:'')+'이 사진 속 인물(또는 동물)을 웹툰 캐릭터로 그리기 위한 생김새 설명을 한국어 1문장으로 써 주세요. 머리 모양과 색, 안경 같은 액세서리, 옷, 체형, 분위기만. 누구인지 알아보려 하지 말 것. 다음 JSON만 출력: {"look":""}',[photo],'quick')).look)}catch(e){}}
-    let ref=pEdit&&pEdit.ref instanceof Blob?pEdit.ref:null;const changed=!pEdit||!!photo||look!==(pEdit.look||'')||!ref;
+    let ref=pEdit&&pEdit.ref instanceof Blob?pEdit.ref:null;const pArt=pArtSel;const changed=!pEdit||!!photo||look!==(pEdit.look||'')||!ref||(pEdit.art||'webtoon')!==pArt;
     if(changed&&canDraw()){busy(msg,'기준 그림을 그리는 중이에요… (30초 정도)');const refs=[];if(photo)refs.push({blob:photo});else if(ref)refs.push({blob:ref});
-      const style=st.style==='개그툰'?'comedic':st.style==='감성툰'?'soft watercolor':'warm, clean line art, soft colors';
-      const prompt=`Character reference sheet for a Korean webtoon (${style}). ONE character only: ${name}${look?' — '+look:''}. Full body, front view, standing, friendly neutral expression, centered on a plain white background. ${photo?(who?`The attached photo may show several people. Use ONLY the person described (in Korean) as: "${who}" — ignore everyone else. `:'')+'Base the hairstyle, glasses, clothes and overall look on the attached photo, but draw a webtoon character, not a photo.':ref?'The attached image is the current design of this character: keep the same character and art style, but apply the description above.':''} Do NOT draw any text, letters or labels.`;
+      const style=artEn(pArt);
+      const prompt=`Character reference sheet. Art style: ${style}. ONE character only: ${name}${look?' — '+look:''}. Full body, front view, standing, friendly neutral expression, centered on a plain white background. ${photo?(who?`The attached photo may show several people. Use ONLY the person described (in Korean) as: "${who}" — ignore everyone else. `:'')+'Base the hairstyle, glasses, clothes and overall look on the attached photo, but draw a webtoon character, not a photo.':ref?'The attached image is the current design of this character: keep the same character and art style, but apply the description above.':''} Do NOT draw any text, letters or labels.`;
       let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,refs)}catch(e){err=e;console.error('[하루툰] 기준 그림 실패',e)}}if(url){spent+=perPanel(refs.length);ref=dataToBlob(url)||ref}else drawErr=err||{code:'noimage'}}
-    const id=pEdit?pEdit.id:'p'+Date.now();await DB.put('people',id,{id,name,look,ref,poses:pEdit&&Array.isArray(pEdit.poses)?pEdit.poses:[],created:pEdit&&pEdit.created||Date.now(),updated:Date.now()});
+    const id=pEdit?pEdit.id:'p'+Date.now();await DB.put('people',id,{id,name,look,ref,art:pArt,poses:pEdit&&Array.isArray(pEdit.poses)?pEdit.poses:[],created:pEdit&&pEdit.created||Date.now(),updated:Date.now()});
     photo=null;await reloadData();resetPForm();renderPeople();renderFound();msg.replaceChildren(h('p',{class:'note',text:`'${name}'을(를) 인물 사전에 저장했어요.`+(ref?' 다음 웹툰부터 이 모습으로 그려요.':'')+(changed&&!canDraw()?' 그림 AI 키가 없어서 기준 그림은 만들지 않았어요.':'')}),drawErr?h('div',{class:'err',text:'다만 기준 그림은 그리지 못했어요. '+whyErr(drawErr)+' 이름·생김새는 저장됐으니, 목록에서 "고치기" → 저장을 누르면 다시 그려요.'}):'')}
   catch(e){console.error('[하루툰] 인물 저장 실패',e);msg.replaceChildren(h('div',{class:'err',text:'저장하지 못했어요. '+whyErr(e)}))}
   finally{photo=null;pPhotoFile=null;setPPhoto(null);btn.disabled=false}});
@@ -798,7 +805,7 @@ function renderToday(){const el=$('todayCard');if(!el)return;const tk=dayKey(new
   if(inMem)kids.push(h('button',{class:'btn ghost',style:'margin-top:10px',text:`만들던 "${st.script.title||'웹툰'}" 이어서 하기`,onclick:()=>{showTab('make');go(3)}}));
   else if(res)kids.push(h('button',{class:'btn ghost',style:'margin-top:10px',text:`만들던 "${str(res.script.title)||'웹툰'}" 이어서 하기`,onclick:()=>{try{restoreWork(res);RESUME=null;document.querySelectorAll('#s1 .resume').forEach(x=>x.remove());showTab('make');go(3)}catch(x){RESUME=null;renderToday()}}}));
   el.replaceChildren(...kids);$('dBrowse').hidden=!DIARY.length}
-function startNew(){showTab('make');go(1);setTimeout(()=>{try{$('story').focus({preventScroll:true})}catch(x){}},300)}
+function startNew(){if(!st.script){const me=PEOPLE.find(p=>p.name==='나');st.artStyle=me&&me.art||'webtoon';renderArts()}showTab('make');go(1);setTimeout(()=>{try{$('story').focus({preventScroll:true})}catch(x){}},300)}
 $('backHome').addEventListener('click',()=>showTab('diary'));
 
 /* ===== 공유 1단계: 올릴 곳에 맞는 모양 + 멘트 + 확인 ===== */
@@ -876,12 +883,12 @@ function openPerson(p0){const old=document.querySelector('.pv');if(old)old.remov
   const show=(b,label)=>{big.src=burl(b);cap.textContent=label;big.scrollIntoView({behavior:'smooth',block:'start'})};
   const what=h('input',{type:'text',id:'pvWhat',placeholder:'예: 우산 쓰고 빗속을 걷기',autocomplete:'off'});
   const ideas=h('div',{class:'chips',style:'margin-top:10px'},...POSE_IDEAS.map(t=>h('button',{class:'chip','aria-pressed':'false',text:t,onclick:()=>{what.value=t;what.focus()}})));
-  const msg=h('div',{});const grid=h('div',{class:'pv-grid'});
+  let pvArt=p.art||'webtoon';const pvArts=artChips(()=>pvArt,v=>{pvArt=v});const msg=h('div',{});const grid=h('div',{class:'pv-grid'});
   const go=h('button',{class:'btn',style:'margin-top:12px',text:'이 행동 그리기',onclick:async()=>{const w=what.value.trim();if(!w){msg.replaceChildren(h('div',{class:'err',text:'어떤 행동을 시킬지 적어 주세요.'}));what.focus();return}
     if(!canDraw()){setKeyOpen(true);msg.replaceChildren(h('div',{class:'err',text:'그림 AI 키가 있어야 그릴 수 있어요. 오른쪽 위 "설정"에서 넣어 주세요.'}));return}
     go.disabled=true;busy(msg,`${p.name} — "${w}" 그림을 그리는 중이에요… (30초~1분)`);
-    try{const style=st.style==='개그툰'?'comedic':st.style==='감성툰'?'soft watercolor':'warm, clean line art, soft colors';
-      const prompt=`The attached image is the character reference sheet for "${p.name}"${p.look?' ('+p.look+')':''}. Draw this SAME character doing this action (written in Korean): "${w}". Keep the exact same face, hairstyle, outfit, colors and art style (Korean webtoon, ${style}). One single lively illustration, expressive pose and face, simple background that fits the action. Do NOT draw any text, letters, labels or speech bubbles.`;
+    try{const style=artEn(pvArt);
+      const prompt=`The attached image is the character reference sheet for "${p.name}"${p.look?' ('+p.look+')':''}. Draw this SAME character doing this action (written in Korean): "${w}". Keep the exact same face, hairstyle, outfit, colors and art style (art style: ${style}). One single lively illustration, expressive pose and face, simple background that fits the action. Do NOT draw any text, letters, labels or speech bubbles.`;
       let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,[{blob:p.ref}])}catch(e){err=e;console.error('[하루툰] 행동 그림 실패',e)}}
       if(!url)throw err||{code:'noimage'};spent+=perPanel(1);const img=dataToBlob(url);if(!img)throw {code:'noimage'};
       const cur=await DB.get('people',p.id)||p;const poses=[{what:w,at:Date.now(),img},...arr(cur.poses)].slice(0,30);await DB.put('people',p.id,{...cur,poses,updated:Date.now()});
@@ -895,9 +902,15 @@ function openPerson(p0){const old=document.querySelector('.pv');if(old)old.remov
   const wrap=h('div',{class:'pv',role:'dialog','aria-modal':'true','aria-label':p.name+' 크게 보기'},h('div',{class:'pv-in'},
     h('div',{class:'pv-top'},h('b',{style:'font-size:20px',text:p.name}),h('button',{class:'mini',id:'pvClose',text:'닫기',onclick:closePerson})),
     big,cap,p.look?h('p',{class:'note',style:'margin:6px 0 0',text:p.look}):null,
-    h('div',{class:'card',style:'margin-top:16px'},h('b',{text:'행동 시키기'}),h('p',{class:'note',style:'margin:4px 0 10px',text:`${p.name}에게 시킬 행동을 적으면, 기준 그림과 같은 모습으로 그 행동을 하는 그림을 그려요. 한 장에 ${won(perPanel(1))}.`}),what,ideas,go,msg),
+    h('div',{class:'card',style:'margin-top:16px'},h('b',{text:'행동 시키기'}),h('p',{class:'note',style:'margin:4px 0 10px',text:`${p.name}에게 시킬 행동을 적으면, 기준 그림과 같은 모습으로 그 행동을 하는 그림을 그려요. 한 장에 ${won(perPanel(1))}.`}),what,ideas,h('label',{class:'f',text:'화풍'}),pvArts,go,msg),
     h('h2',{class:'h2',style:'margin-top:22px;font-size:19px',text:`${p.name}의 모음`}),h('p',{class:'note',id:'pvCount',style:'margin:2px 0 0'}),grid));
   document.body.append(wrap);drawGrid();$('pvClose').focus()}
+
+/* 화풍 고르기 */
+function artChips(get,set){const box=h('div',{class:'chips',role:'group','aria-label':'화풍'});const draw=()=>box.replaceChildren(...ART.map(a=>h('button',{class:'chip','aria-pressed':String(get()===a.id),text:a.name,onclick:()=>{set(a.id);draw()}})));draw();return box}
+let pArtSel='webtoon';function setPArt(v){pArtSel=ART.some(a=>a.id===v)?v:'webtoon';$('pArts').replaceChildren(artChips(()=>pArtSel,x=>{pArtSel=x}))}
+function renderArts(){$('arts').replaceChildren(artChips(()=>st.artStyle,v=>{st.artStyle=v;try{if(st.script)autosave()}catch(x){}}))}
+setPArt('webtoon');renderArts();
 
 }
 </script>
