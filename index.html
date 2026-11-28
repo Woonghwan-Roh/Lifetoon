@@ -91,6 +91,8 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
 .shortsbox{background:light-dark(#FFF8DF,#2A2412);border-radius:18px;padding:16px 18px;margin:12px 0 6px}.shortsview{width:min(100%,300px);aspect-ratio:9/16;margin:14px auto 0;border-radius:18px;overflow:hidden;background:#000}.shortsview canvas,.shortsview video{width:100%;height:100%;display:block;object-fit:contain}.narr-ed{margin-top:14px}.narr-ed .q{margin-bottom:10px}.narr-ed textarea{min-height:56px}.savebox .row .btn{margin-top:12px}
 .loadrow{text-align:center;margin-top:14px}.resume{background:var(--blueSoft);border-radius:18px;padding:16px 18px;margin-bottom:20px}.resume .btn{margin-top:12px}
 .remember{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:14px;font-weight:700;cursor:pointer}.remember input{width:20px;height:20px}.remember .note{font-weight:400}#forget{margin-top:8px}.keysaved{margin:8px 0 0;padding:8px 12px;border-radius:10px;font-size:14px;font-weight:700;background:light-dark(#E9F8EF,#14301F);color:light-dark(#137A3A,#7BDB9C)}.keysaved.off{background:var(--soft);color:var(--sub)}.keysaved.pop{animation:kpop .5s ease}@keyframes kpop{0%{transform:scale(.97);opacity:.4}100%{transform:none;opacity:1}}
+.eyebrow{margin:0;font-size:12.5px;font-weight:700;color:var(--blue)}.h2{margin:2px 0 0;font-size:22px;font-weight:900;line-height:1.3;letter-spacing:-.3px}.card.today{background:var(--blueSoft);border:0}
+.sharebox{border:2px solid var(--blue);border-radius:18px;padding:16px 18px;margin:12px 0 6px}.sharebox.off{border:1.5px dashed var(--line)}.sprev{display:flex;gap:8px;overflow-x:auto;margin-top:10px;min-height:40px;align-items:center}.sprev img,.sprev video{height:180px;width:auto;border-radius:10px;flex:none;background:var(--soft);border:1px solid var(--line)}.shwarn{background:light-dark(#FFF8DF,#2A2412);border-radius:12px;padding:10px 12px;font-size:13.5px;margin:12px 0 0}
 .tabs{display:flex;gap:6px;margin:16px 0 4px;background:var(--soft);padding:4px;border-radius:14px}.tabs button{flex:1;border:0;border-radius:10px;min-height:44px;font:inherit;font-weight:700;font-size:15px;background:transparent;color:var(--sub);cursor:pointer}.tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 16px}.stats div{background:var(--soft);border-radius:14px;padding:12px}.stats b{display:block;font-size:20px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stats span{font-size:12.5px;color:var(--sub)}
 .calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cal .dw{text-align:center;font-size:12px;color:var(--sub)}.cal button{height:38px;border:0;border-radius:10px;font:inherit;font-size:13px;background:var(--soft);color:var(--sub);padding:0}.cal button.has{background:var(--blue);color:#fff;font-weight:700;cursor:pointer}.cal button.today{box-shadow:inset 0 0 0 2px var(--ink)}.cal button:disabled{cursor:default}
@@ -106,7 +108,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
 <body>
 <div class="wrap">
   <header><div class="logo">하루<b>툰</b></div><div class="tag">개인용 시제품</div></header>
-  <nav class="tabs" id="tabs" aria-label="화면"><button data-v="make" aria-pressed="true">만들기</button><button data-v="diary" aria-pressed="false">일기장</button><button data-v="people" aria-pressed="false">인물</button></nav>
+  <nav class="tabs" id="tabs" aria-label="화면"><button data-v="diary" aria-pressed="true">일기장</button><button data-v="people" aria-pressed="false">인물</button></nav>
   <div class="card keycard" id="keycard" hidden>
     <b>API 키</b>
     <p class="note" style="margin:6px 0 10px">키는 새로고침하면 사라져요. 아래 '이 기기에 키 기억하기'를 켜면 이 기기에 남아요. 사용료는 각 키의 계정에 청구돼요.</p>
@@ -123,7 +125,8 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
     <p class="note" style="margin:6px 0 0" id="gkeyNote">그림을 그릴 때 원본 사진을 참고 이미지로 함께 보내요. 사진이 그림 AI 회사로 전송된다는 점을 알고 써 주세요.</p>
     <p class="note" style="margin:6px 0 0">키 발급: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · 사용 한도 설정: <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener">OpenAI 한도</a></p>
   </div>
-  <div id="vMake">
+  <div id="vMake" hidden>
+  <button class="mini" id="backHome" style="margin-top:14px">← 일기장으로</button>
   <div class="steps" id="steps"><div class="on"></div><div></div><div></div><div></div></div>
   <div class="stepname" id="stepname">1 / 4 · 오늘 이야기</div>
 
@@ -199,6 +202,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
       <div class="row" id="sActs" hidden style="margin-top:12px;justify-content:center"><button class="btn" id="sSave">영상 저장</button><button class="btn ghost" id="sShare" hidden>공유하기</button></div>
       <div id="sNarr"></div>
     </div>
+    <div id="shareMake"></div>
     <div class="row"><button class="btn ghost" id="copyAll">대본 전체 복사</button><button class="btn" id="go3">움직이는 웹툰으로 보기</button></div>
     <p class="note" id="copied" style="text-align:center"></p>
     <p class="note" id="autosaved" style="text-align:center" aria-live="polite"></p>
@@ -215,16 +219,18 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
   </section>
   </div>
 
-  <section id="vDiary" hidden>
-    <h1>일기장</h1>
-    <p class="lead">완성한 웹툰이 하루씩 쌓여요. 이 브라우저 안에만 보관돼요.</p>
+  <section id="vDiary">
     <div id="dList">
+      <div class="card today" id="todayCard" style="margin-top:12px"></div>
+      <div id="dBrowse" hidden>
+      <h1 style="margin-top:22px">나의 하루툰</h1>
       <div class="stats" id="dStats"></div>
       <div class="card"><div class="calhead"><button class="mini" id="calPrev" aria-label="이전 달">‹</button><b id="calTitle"></b><button class="mini" id="calNext" aria-label="다음 달">›</button></div><div class="cal" id="cal"></div></div>
       <label class="f" for="dq">찾기</label>
       <input type="text" id="dq" placeholder="제목, 내용, 대사, 인물 이름">
       <div class="chips" id="dPeople" style="margin:10px 0 16px"></div>
       <div id="dEntries"></div>
+      </div>
     </div>
     <div id="dDetail" hidden></div>
     <div class="savebox" style="margin-top:20px">
@@ -246,7 +252,9 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
       <label class="f" for="pLook">생김새 (선택)</label>
       <textarea id="pLook" placeholder="예: 단발머리, 동그란 안경, 회색 후드티. 사진을 고르면 비워 둬도 AI가 채워요."></textarea>
       <label class="f">사진 (선택)</label>
-      <div class="row" style="align-items:center"><label class="mini file" style="flex:none">사진 고르기<input type="file" id="pPhoto" accept="image/*,.heic,.heif"></label><span class="note" id="pPhotoName"></span></div>
+      <label class="drop" id="pDrop" for="pPhoto" style="padding:20px 14px"><strong>사진 고르기</strong><span>눌러서 고르거나 끌어다 놓기 · 얼굴이 잘 보이는 1장</span></label>
+      <input type="file" id="pPhoto" accept="image/*,.heic,.heif" hidden>
+      <div id="pPrev" hidden style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><img id="pPrevImg" alt="고른 사진" style="width:72px;height:72px;object-fit:cover;border-radius:12px;background:var(--soft)"><span class="note" style="flex:1 1 160px">이 사진으로 기준 그림을 그려요. 저장하면 사진은 바로 지워져요.</span><button class="mini" id="pPhotoClear">사진 빼기</button></div>
       <p class="note" id="pDrawNote" style="margin:8px 0 12px"></p>
       <div class="row"><button class="btn ghost" id="pCancel" hidden>취소</button><button class="btn" id="pSave">기준 그림 만들고 저장</button></div>
       <div id="pMsg" aria-live="polite"></div>
@@ -678,13 +686,13 @@ function renderFound(){const el=$('found');if(!el)return;const t=$('story').valu
 $('story').addEventListener('input',()=>{clearTimeout(renderFound.t);renderFound.t=setTimeout(renderFound,250)});
 
 /* 완성된 웹툰을 일기장에 저장하고, 원본 사진은 지우기 */
-function entrySoon(){clearTimeout(entrySoon.t);entrySoon.t=setTimeout(()=>saveEntry().catch(()=>{}),700)}
+function entrySoon(){renderShareMake();clearTimeout(entrySoon.t);entrySoon.t=setTimeout(()=>saveEntry().catch(()=>{}),700)}
 async function saveEntry(){const s=st.script;if(restoring||!s||!st.entryId)return;const P=s.panels||[];if(!P.length||!P.every((_,i)=>st.artBlob[i] instanceof Blob))return;
   const old=await DB.get('diary',st.entryId).catch(()=>null);const art={};P.forEach((_,i)=>art[i]=st.artBlob[i]);
   const cast=[...new Set([...arr(s.characters).map(c=>c.name),...P.flatMap(p=>[...arr(p.cast),...arr(p.lines).map(l=>l.who)])].map(str).filter(Boolean))];
   const e={id:st.entryId,date:old&&old.date||dayKey(new Date(st.entryId)),title:s.title||'제목 없음',logline:s.logline||'',story:$('story').value,style:st.style,script:JSON.parse(JSON.stringify(s)),art,cast,cuts:P.length,shorts:sBlob||(old&&old.shorts)||null,shortsExt:sBlob?sExt:(old&&old.shortsExt)||'mp4',created:old&&old.created||Date.now(),updated:Date.now()};
   await DB.put('diary',e.id,e);await reloadData();
-  const n=st.photos.length;let m='일기장에 저장했어요';if(n){st.photos.forEach(p=>{try{URL.revokeObjectURL(p.url)}catch(x){}});st.photos=[];P.forEach(p=>p.photo=0);drawStrip();updateGo();autosave();m+=` · 원본 사진 ${n}장은 지웠어요`}
+  const n=st.photos.length;let m='일기장에 저장했어요';if(n){st.photos.forEach(p=>{try{URL.revokeObjectURL(p.url)}catch(x){}});st.photos=[];P.forEach(p=>p.photo=0);drawStrip();updateGo();autosave();m+=` · 원본 사진 ${n}장은 지웠어요`}renderShareMake();
   $('entrySaved').replaceChildren(document.createTextNode(m+' · '),h('button',{class:'linkbtn',text:'일기장 보기',onclick:()=>showTab('diary')}))}
 
 /* 일기장 */
@@ -697,10 +705,10 @@ function renderDiary(){const now=new Date();if(!calM)calM=new Date(now.getFullYe
   for(let d=1;d<=days;d++){const key=dayKey(new Date(y,m,d)),on=has.has(key);const b=h('button',{class:(on?'has':'')+(key===dayKey(now)?' today':''),text:String(d),'aria-label':`${m+1}월 ${d}일${on?' 기록 있음':''}`});if(on)b.addEventListener('click',()=>{dSel=dSel===key?null:key;renderList()});else b.disabled=true;cells.push(b)}
   $('cal').replaceChildren(...cells);
   const names=PEOPLE.map(p=>p.name);$('dPeople').replaceChildren(...(names.length?['전체',...names]:[]).map(n=>{const b=h('button',{class:'chip','aria-pressed':String((dPerson||'전체')===n),text:n});b.addEventListener('click',()=>{dPerson=n==='전체'?null:n;renderDiary()});return b}));
-  renderList()}
+  renderList();renderToday()}
 function renderList(){const q=$('dq').value.trim();let L=DIARY;if(dSel)L=L.filter(e=>e.date===dSel);if(dPerson)L=L.filter(e=>nameIn(dPerson,arr(e.cast)));if(q)L=L.filter(e=>[e.title,e.logline,e.story,...arr(e.cast),...arr(e.script.panels).flatMap(p=>arr(p.lines).map(l=>l.text))].join(' ').includes(q));
   const head=[];if(dSel)head.push(h('p',{class:'note'},document.createTextNode(dayLabel(dSel)+' 기록만 보는 중 · '),h('button',{class:'linkbtn',text:'전체 보기',onclick:()=>{dSel=null;renderList()}})));
-  if(!DIARY.length){$('dEntries').replaceChildren(h('div',{class:'card'},h('b',{text:'아직 일기장이 비어 있어요'}),h('p',{class:'note',style:'margin:4px 0 12px',text:'만들기에서 웹툰 컷을 모두 그리면 자동으로 여기에 쌓여요.'}),h('button',{class:'btn',text:'오늘 웹툰 만들기',onclick:()=>showTab('make')})));return}
+  if(!DIARY.length){$('dEntries').replaceChildren();return}
   $('dEntries').replaceChildren(...head,...(L.length?L.map(e=>{const P=arr(e.script.panels);return h('article',{class:'entry'},
     h('div',{class:'meta',text:dayLabel(e.date)+' · '+e.cuts+'컷'+(e.shorts?' · 쇼츠':'')}),h('h3',{text:e.title}),h('p',{class:'ex',text:e.story||e.logline||''}),
     h('div',{class:'thumbs'},...P.map((_,i)=>h('img',{src:burl(e.art[i]),alt:'컷 '+(i+1),loading:'lazy'}))),
@@ -709,7 +717,7 @@ $('dq').addEventListener('input',()=>{clearTimeout(renderList.t);renderList.t=se
 $('calPrev').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderDiary()});
 $('calNext').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderDiary()});
 async function withEntry(e,fn){const keep={script:st.script,art:st.art,photos:st.photos};st.script=e.script;st.art={};for(const k in e.art)st.art[k]=burl(e.art[k]);st.photos=[];try{return await fn()}finally{st.script=keep.script;st.art=keep.art;st.photos=keep.photos}}
-function openEntry(e){const P=arr(e.script.panels),msg=h('div',{});let delArm=false;
+function openEntry(e,toShare){const P=arr(e.script.panels),msg=h('div',{});let delArm=false;
   const del=h('button',{class:'btn ghost',text:'이 기록 지우기',onclick:async()=>{if(!delArm){delArm=true;del.textContent='정말 지울까요? 한 번 더 누르면 지워져요';return}await DB.del('diary',e.id);await reloadData();$('dDetail').hidden=true;$('dList').hidden=false;renderDiary()}});
   const saveBtn=h('button',{class:'btn',text:'웹툰 이미지 저장',onclick:async()=>{const o=saveBtn.textContent;saveBtn.disabled=true;saveBtn.textContent='이미지 만드는 중…';try{const r=await saveFile(async()=>toBlob(await withEntry(e,renderLong),'image/jpeg',.92),fname(e.title)+'.jpg','harutoon_'+e.date+'.jpg','image/jpeg','.jpg','JPG 이미지');const m=savedMsg(r,'웹툰 이미지');if(m)msg.replaceChildren(h('p',{class:'note',text:m}))}catch(x){msg.replaceChildren(h('div',{class:'err',text:'저장하지 못했어요. 다시 눌러 주세요.'}))}finally{saveBtn.disabled=false;saveBtn.textContent=o}}});
   const kids=[h('button',{class:'mini',text:'← 일기장으로',onclick:()=>{$('dDetail').hidden=true;$('dList').hidden=false;renderDiary();window.scrollTo({top:0})}}),
@@ -717,10 +725,10 @@ function openEntry(e){const P=arr(e.script.panels),msg=h('div',{});let delArm=fa
     e.story?h('div',{class:'ai',text:e.story}):null,
     ...P.flatMap((p,i)=>[h('img',{src:burl(e.art[i]),alt:p.scene||('컷 '+(i+1))}),h('p',{class:'ln',text:[...arr(p.lines).map(l=>(l.who?l.who+': ':'')+l.text),p.narration].filter(Boolean).join('  ·  ')||' '})]),
     e.shorts?h('video',{src:burl(e.shorts),controls:'',playsinline:'',style:'width:min(100%,300px);display:block;margin:8px auto 14px;border-radius:16px;background:#000'}):null,
-    h('div',{class:'row'},saveBtn,e.shorts?h('button',{class:'btn ghost',text:'쇼츠 저장',onclick:async()=>{const r=await saveFile(async()=>e.shorts,fname(e.title)+'_쇼츠.'+e.shortsExt,'harutoon_'+e.date+'_shorts.'+e.shortsExt,e.shorts.type||'video/mp4','.'+e.shortsExt,'영상').catch(()=>null);const m=savedMsg(r,'쇼츠 영상');if(m)msg.replaceChildren(h('p',{class:'note',text:m}))}}):null),
+    shareBox(e),
     h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn ghost',text:'이어서 고치기 (컷 다시 그리기·쇼츠 만들기)',onclick:()=>{try{sBlob=null;restoreWork({app:'harutoon',v:1,entryId:e.id,script:JSON.parse(JSON.stringify(e.script)),art:{...e.art},photos:[],title:e.title,story:e.story,style:e.style});resetShorts();renderNarr();showTab('make');go(3)}catch(x){msg.replaceChildren(h('div',{class:'err',text:'이 기록을 열지 못했어요.'}))}}})),
     h('div',{style:'margin-top:10px'},del),msg];
-  $('dDetail').replaceChildren(...kids.filter(Boolean));$('dList').hidden=true;$('dDetail').hidden=false;window.scrollTo({top:0})}
+  $('dDetail').replaceChildren(...kids.filter(Boolean));$('dList').hidden=true;$('dDetail').hidden=false;window.scrollTo({top:0});if(toShare)setTimeout(()=>{const b=$('dDetail').querySelector('.sharebox');if(b)b.scrollIntoView({behavior:'smooth',block:'start'})},200)}
 
 /* 백업 (일기장 + 인물 사전을 파일 하나로) */
 const dataURL=async b=>b instanceof Blob?'data:'+(b.type||'application/octet-stream')+';base64,'+await b64(b):null;
@@ -745,10 +753,14 @@ function renderPeople(){const cnt=n=>DIARY.filter(e=>nameIn(n,arr(e.cast))).leng
         h('div',{class:'chips',style:'margin-top:8px'},h('button',{class:'mini',text:'고치기',onclick:()=>editPerson(p)}),del)))}):[h('p',{class:'note',text:'아직 인물이 없어요. 아래에서 나부터 만들어 보세요.'})]));
   if(!pEdit&&!$('pName').value&&!PEOPLE.some(p=>p.name==='나'))$('pName').value='나';
   $('pDrawNote').textContent=canDraw()?'기준 그림 한 장을 만드는 데 약 '+won(perPanel(1)).replace('약 ','')+'이 들어요. 사진은 그림을 만든 뒤 바로 지워요.':'그림 AI 키가 없어서 기준 그림 없이 이름·생김새만 저장돼요. 위쪽 API 키 칸에 그림 AI 키를 넣으면 그림도 만들어요.'}
-function editPerson(p){pEdit=p;$('pFormTitle').textContent=p.name+' 고치기';$('pName').value=p.name;$('pLook').value=p.look||'';pPhotoFile=null;$('pPhotoName').textContent='';$('pCancel').hidden=false;$('pSave').textContent='저장하기';$('pMsg').replaceChildren();$('pForm').scrollIntoView({behavior:'smooth',block:'start'})}
-function resetPForm(){pEdit=null;pPhotoFile=null;$('pFormTitle').textContent='새 인물 만들기';$('pName').value='';$('pLook').value='';$('pPhotoName').textContent='';$('pCancel').hidden=true;$('pSave').textContent='기준 그림 만들고 저장'}
+function editPerson(p){pEdit=p;$('pFormTitle').textContent=p.name+' 고치기';$('pName').value=p.name;$('pLook').value=p.look||'';pPhotoFile=null;setPPhoto(null);$('pCancel').hidden=false;$('pSave').textContent='저장하기';$('pMsg').replaceChildren();$('pForm').scrollIntoView({behavior:'smooth',block:'start'})}
+function resetPForm(){pEdit=null;pPhotoFile=null;$('pFormTitle').textContent='새 인물 만들기';$('pName').value='';$('pLook').value='';setPPhoto(null);$('pCancel').hidden=true;$('pSave').textContent='기준 그림 만들고 저장'}
 $('pCancel').addEventListener('click',()=>{resetPForm();$('pMsg').replaceChildren()});
-$('pPhoto').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';pPhotoFile=f&&isImg(f)?f:null;$('pPhotoName').textContent=pPhotoFile?'사진 1장 선택됨':''});
+function setPPhoto(f){pPhotoFile=f||null;const im=$('pPrevImg');if(im.src&&im.src.startsWith('blob:'))URL.revokeObjectURL(im.src);if(pPhotoFile){im.src=URL.createObjectURL(pPhotoFile);$('pPrev').hidden=false;$('pDrop').hidden=true}else{im.removeAttribute('src');$('pPrev').hidden=true;$('pDrop').hidden=false}}
+const pickP=f=>{if(!f)return;if(!isImg(f)){$('pMsg').replaceChildren(h('div',{class:'err',text:'사진 파일이 아니에요. JPG·PNG·HEIC 사진을 골라 주세요.'}));return}$('pMsg').replaceChildren();setPPhoto(f)};
+$('pPhoto').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';pickP(f)});
+$('pPhotoClear').addEventListener('click',()=>setPPhoto(null));
+{const d=$('pDrop');['dragover','dragenter'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.add('over')}));['dragleave','drop'].forEach(t=>d.addEventListener(t,e=>{e.preventDefault();d.classList.remove('over')}));d.addEventListener('drop',e=>pickP(e.dataTransfer&&e.dataTransfer.files[0]))}
 $('pSave').addEventListener('click',async()=>{const msg=$('pMsg'),btn=$('pSave');const name=$('pName').value.trim();let look=$('pLook').value.trim();
   if(!name){msg.replaceChildren(h('div',{class:'err',text:'이름을 넣어 주세요. 글에 쓰는 호칭 그대로요 (예: 엄마).'}));return}
   if(PEOPLE.some(p=>p.name===name&&(!pEdit||p.id!==pEdit.id))){msg.replaceChildren(h('div',{class:'err',text:'같은 이름이 이미 있어요. 고치려면 목록에서 "고치기"를 눌러 주세요.'}));return}
@@ -764,10 +776,81 @@ $('pSave').addEventListener('click',async()=>{const msg=$('pMsg'),btn=$('pSave')
     const id=pEdit?pEdit.id:'p'+Date.now();await DB.put('people',id,{id,name,look,ref,created:pEdit&&pEdit.created||Date.now(),updated:Date.now()});
     photo=null;await reloadData();resetPForm();renderPeople();renderFound();msg.replaceChildren(h('p',{class:'note',text:`'${name}'을(를) 인물 사전에 저장했어요.`+(ref?' 다음 웹툰부터 이 모습으로 그려요.':'')+(changed&&!canDraw()?' 그림 AI 키가 없어서 기준 그림은 만들지 않았어요.':'')}))}
   catch(e){msg.replaceChildren(h('div',{class:'err',text:'저장하지 못했어요. '+(e&&e.code==='ghttp'||e&&e.code==='noimage'?errText(e):'다시 눌러 주세요.')}))}
-  finally{photo=null;pPhotoFile=null;$('pPhotoName').textContent='';btn.disabled=false}});
+  finally{photo=null;pPhotoFile=null;setPPhoto(null);btn.disabled=false}});
 
 $('gkey').addEventListener('input',()=>{if(!$('vPeople').hidden)renderPeople()});
-(async()=>{await reloadData();renderFound()})();
+
+
+/* ===== 첫 화면: 일기장 + 오늘 카드 ===== */
+let RESUME=null;
+function renderToday(){const el=$('todayCard');if(!el)return;const tk=dayKey(new Date());const today=DIARY.filter(e=>e.date===tk);
+  const inMem=st.script&&!DIARY.some(e=>e.id===st.entryId);const res=!inMem&&RESUME&&RESUME.script&&!DIARY.some(e=>e.id===RESUME.entryId)?RESUME:null;
+  const kids=[];
+  if(today.length){const e=today[0];kids.push(h('p',{class:'eyebrow',text:'오늘의 하루툰'}),h('h2',{class:'h2',text:e.title}),h('div',{class:'thumbs',style:'margin:10px 0 12px'},...arr(e.script.panels).map((_,i)=>h('img',{src:burl(e.art[i]),alt:'컷 '+(i+1)}))),
+      h('div',{class:'row'},h('button',{class:'btn',text:'보기 · 공유하기',onclick:()=>openEntry(e,true)}),h('button',{class:'btn ghost',text:'하나 더 기록하기',onclick:startNew})))}
+  else{kids.push(h('p',{class:'eyebrow',text:dayLabel(tk)}),h('h2',{class:'h2',text:DIARY.length?'오늘은 어떤 하루였어요?':'첫 하루를 웹툰으로 남겨 보세요'}),h('p',{class:'note',style:'margin:4px 0 12px',text:'글, 말, 사진 중 있는 것만 주면 웹툰과 쇼츠로 만들어 일기장에 쌓아 둬요.'}),h('button',{class:'btn',text:'오늘 하루 기록하기',onclick:startNew}))}
+  if(inMem)kids.push(h('button',{class:'btn ghost',style:'margin-top:10px',text:`만들던 "${st.script.title||'웹툰'}" 이어서 하기`,onclick:()=>{showTab('make');go(3)}}));
+  else if(res)kids.push(h('button',{class:'btn ghost',style:'margin-top:10px',text:`만들던 "${str(res.script.title)||'웹툰'}" 이어서 하기`,onclick:()=>{try{restoreWork(res);RESUME=null;document.querySelectorAll('#s1 .resume').forEach(x=>x.remove());showTab('make');go(3)}catch(x){RESUME=null;renderToday()}}}));
+  el.replaceChildren(...kids);$('dBrowse').hidden=!DIARY.length}
+function startNew(){showTab('make');go(1);setTimeout(()=>{try{$('story').focus({preventScroll:true})}catch(x){}},300)}
+$('backHome').addEventListener('click',()=>showTab('diary'));
+
+/* ===== 공유 1단계: 올릴 곳에 맞는 모양 + 멘트 + 확인 ===== */
+const shareCache=new Map();
+const FMT=[{id:'slides',name:'넘겨보는 웹툰',sub:'인스타 피드용 · 컷마다 4:5 한 장씩, 옆으로 넘겨 봐요'},{id:'story',name:'스토리 한 장',sub:'인스타·카톡 스토리용 · 9:16 한 장에 명장면'},{id:'long',name:'긴 웹툰 한 장',sub:'카톡·블로그용 · 세로로 이어진 한 장'},{id:'shorts',name:'쇼츠 영상',sub:'릴스·쇼츠·틱톡용 영상'}];
+function captionFor(e){const tag=e.style==='개그툰'?'#개그툰':e.style==='감성툰'?'#감성툰':'#일상툰';return `${e.title}${e.logline?'\n'+e.logline:''}\n\n#하루툰 #그림일기 ${tag} #오늘의하루`}
+const othersIn=e=>arr(e.cast).filter(n=>n&&n!=='나');
+async function renderSlides(e){return withEntry(e,async()=>{await fontsReady();const P=arr(e.script.panels),out=[];
+  for(let i=0;i<P.length;i++){const c=document.createElement('canvas');c.width=1080;c.height=1350;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,1080,1350);g.textBaseline='top';
+    if(i===0){g.fillStyle='#1C1B22';g.font='900 60px "Noto Sans KR", sans-serif';wrap(g,e.title,1000).slice(0,2).forEach((l,n)=>g.fillText(l,40,56+n*74))}
+    else{g.fillStyle='#5C5A66';g.font='700 34px "Noto Sans KR", sans-serif';g.fillText(wrap(g,e.title,1000)[0]||'',40,110)}
+    await drawPanelTo(g,P[i],i,40,220,1000);g.textBaseline='top';g.textAlign='left';
+    if(i===0&&e.logline){g.fillStyle='#5C5A66';g.font='400 34px "Noto Sans KR", sans-serif';wrap(g,e.logline,1000).slice(0,3).forEach((l,n)=>g.fillText(l,40,1010+n*50))}
+    if(i===P.length-1&&P.length>1){g.fillStyle='#1C1B22';g.font='900 40px "Noto Sans KR", sans-serif';g.fillText('나의 하루를 웹툰으로, 하루툰',40,1020)}
+    g.fillStyle='#8A8896';g.font='700 28px "Noto Sans KR", sans-serif';g.fillText('하루툰',40,1272);g.textAlign='right';g.fillText(P.length>1?`${i+1} / ${P.length}${i<P.length-1?'  넘겨 보기 →':''}`:'',1040,1272);g.textAlign='left';
+    out.push(await toBlob(c,'image/jpeg',.92))}
+  return out})}
+async function renderStory(e){return withEntry(e,async()=>{await fontsReady();const P=arr(e.script.panels);let k=P.findIndex(p=>p.star);if(k<0)k=0;
+  const c=document.createElement('canvas');c.width=1080;c.height=1920;const g=c.getContext('2d');g.fillStyle='#FFD24C';g.fillRect(0,0,1080,1920);g.textBaseline='top';
+  g.fillStyle='#1C1B22';g.font='900 40px "Noto Sans KR", sans-serif';g.fillText('오늘의 하루툰',60,170);g.font='900 78px "Noto Sans KR", sans-serif';const tl=wrap(g,e.title,960).slice(0,2);tl.forEach((l,n)=>g.fillText(l,60,236+n*94));
+  const y=300+tl.length*94;g.fillStyle='#fff';g.fillRect(44,y-16,992,752);await drawPanelTo(g,P[k],k,60,y,960);g.textBaseline='top';g.textAlign='left';
+  if(e.logline){g.fillStyle='#1C1B22';g.font='500 40px "Noto Sans KR", sans-serif';wrap(g,e.logline,960).slice(0,3).forEach((l,n)=>g.fillText(l,60,y+780+n*58))}
+  g.font='700 34px "Noto Sans KR", sans-serif';g.fillText('하루툰으로 만들었어요',60,1760);return [await toBlob(c,'image/jpeg',.92)]})}
+const fkey=(e,f)=>e.id+':'+e.updated+':'+f;
+async function shareFiles(e,f){const key=fkey(e,f);if(shareCache.has(key))return shareCache.get(key);
+  const p=(async()=>{let blobs;if(f==='slides')blobs=await renderSlides(e);else if(f==='story')blobs=await renderStory(e);else if(f==='long')blobs=[await toBlob(await withEntry(e,renderLong),'image/jpeg',.9)];else blobs=e.shorts?[e.shorts]:[];
+    const base=fname(e.title);return blobs.map((b,i)=>new File([b],f==='shorts'?`${base}_쇼츠.${e.shortsExt||'mp4'}`:`${base}${f==='story'?'_스토리':f==='long'?'_웹툰':''}${blobs.length>1?'_'+(i+1):''}.jpg`,{type:b.type||(f==='shorts'?'video/mp4':'image/jpeg')}))})();
+  shareCache.set(key,p);p.catch(()=>shareCache.delete(key));return p}
+function shareBox(e){const fm=FMT.filter(x=>x.id!=='shorts'||e.shorts);let cur='slides';
+  const chips=h('div',{class:'chips',role:'group','aria-label':'공유할 모양'}),sub=h('p',{class:'note',style:'margin:8px 0 0'}),prev=h('div',{class:'sprev'}),msg=h('div',{'aria-live':'polite'});
+  const cap=h('textarea',{id:'cap'+e.id,'aria-label':'함께 올릴 멘트',style:'min-height:110px'});cap.value=captionFor(e);
+  const others=othersIn(e);
+  const preview=async()=>{const want=cur;prev.replaceChildren(h('span',{class:'note',text:'미리보기 만드는 중…'}));
+    try{const files=await shareFiles(e,want);if(want!==cur)return;prev.replaceChildren(...files.map(f=>f.type.startsWith('video')?h('video',{src:burl(f),controls:'',playsinline:'',preload:'metadata'}):h('img',{src:burl(f),alt:f.name})))}
+    catch(x){if(want===cur)prev.replaceChildren(h('span',{class:'note',text:'미리보기를 만들지 못했어요.'}))}};
+  const drawChips=()=>{chips.replaceChildren(...fm.map(x=>{const b=h('button',{class:'chip','aria-pressed':String(x.id===cur),text:x.name});b.addEventListener('click',()=>{if(cur===x.id)return;cur=x.id;drawChips();preview()});return b}));sub.textContent=(fm.find(x=>x.id===cur)||{}).sub||''};
+  const note=t=>msg.replaceChildren(h('p',{class:'note',style:'margin-top:10px',text:t}));
+  const copyCap=()=>{try{return navigator.clipboard.writeText(cap.value).then(()=>true,()=>false)}catch(x){return Promise.resolve(false)}};
+  const saveAll=async files=>{const t=stamp();let i=0;for(const f of files){i++;const ext=f.name.split('.').pop();download(f,/^[\x20-\x7e]+$/.test(f.name)?f.name:`harutoon_${t}${files.length>1?'_'+i:''}.${ext}`);await new Promise(r=>setTimeout(r,400))}};
+  const shareBtn=h('button',{class:'btn',text:'공유하기'}),saveBtn=h('button',{class:'btn ghost',text:'파일로 저장'});
+  shareBtn.addEventListener('click',async()=>{const ready=shareCache.has(fkey(e,cur));const copied=copyCap();let files;
+    try{files=await shareFiles(e,cur)}catch(x){msg.replaceChildren(h('div',{class:'err',text:'파일을 만들지 못했어요. 다시 눌러 주세요.'}));return}
+    const can=!!(navigator.canShare&&(()=>{try{return navigator.canShare({files})}catch(x){return false}})());
+    if(can){try{await navigator.share({files,title:e.title,text:cur==='slides'||cur==='story'?undefined:cap.value});note((await copied)?'멘트는 복사해 뒀어요. 인스타·카톡 글 칸에 붙여 넣으세요.':'')}
+      catch(x){if(x&&x.name==='AbortError')return;if(!ready&&x&&x.name==='NotAllowedError'){note('준비됐어요. "공유하기"를 한 번 더 눌러 주세요.');return}await saveAll(files);note('공유 창을 열지 못해서 파일로 저장했어요.'+((await copied)?' 멘트는 복사해 뒀어요.':''))}}
+    else{await saveAll(files);note('이 기기에서는 공유 창을 열 수 없어서 파일로 저장했어요.'+((await copied)?' 멘트도 복사해 뒀어요.':'')+' 휴대폰에서 하루툰을 열면 인스타·카톡으로 바로 보낼 수 있어요.')}});
+  saveBtn.addEventListener('click',async()=>{try{const files=await shareFiles(e,cur);await saveAll(files);note(files.length>1?`${files.length}장을 다운로드 폴더에 저장했어요. 인스타에 올릴 때 순서대로 고르세요.`:'다운로드 폴더에 저장했어요.')}catch(x){msg.replaceChildren(h('div',{class:'err',text:'저장하지 못했어요. 다시 눌러 주세요.'}))}});
+  const capCopy=h('button',{class:'mini',text:'멘트 복사'});capCopy.addEventListener('click',async()=>{const ok=await copyCap();capCopy.textContent=ok?'복사했어요 ✓':'복사하지 못했어요';setTimeout(()=>capCopy.textContent='멘트 복사',1600)});
+  drawChips();preview();
+  return h('div',{class:'sharebox'},h('b',{text:'공유하기'}),h('p',{class:'note',style:'margin:4px 0 12px',text:'올릴 곳에 맞는 모양을 고르세요.'}),chips,sub,prev,
+    h('label',{class:'f',for:'cap'+e.id},'함께 올릴 멘트 ',h('span',{class:'note',text:'(고쳐 써도 돼요)'})),cap,h('div',{style:'margin-top:8px'},capCopy),
+    others.length?h('p',{class:'shwarn',text:`${others.join(', ')}${(c=>c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28?'이':'가')(others[others.length-1].charCodeAt(others[others.length-1].length-1))} 나와요. 올리기 전에 괜찮은지 한 번 물어봐 주세요.`}):null,
+    h('div',{class:'row',style:'margin-top:12px'},shareBtn,saveBtn),msg)}
+function renderShareMake(){const el=$('shareMake');if(!el)return;const e=DIARY.find(x=>x.id===st.entryId);
+  if(!e){if(el.dataset.k!=='none'){el.dataset.k='none';el.replaceChildren(h('div',{class:'sharebox off'},h('b',{text:'공유하기'}),h('p',{class:'note',style:'margin:4px 0 0',text:'모든 컷을 그리면 일기장에 저장되고, 여기서 인스타·카톡용으로 바로 공유할 수 있어요.'})))}return}
+  const k=fkey(e,'');if(el.dataset.k===k)return;el.dataset.k=k;el.replaceChildren(shareBox(e))}
+
+(async()=>{await reloadData();try{const d=await IDB.get();if(d&&d.script)RESUME=d}catch(x){}renderFound();renderShareMake();showTab('diary')})();
 
 }
 </script>
