@@ -153,6 +153,9 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .dayrow input[type=date]{width:auto;min-height:36px;padding:4px 10px;margin:0;font:inherit;font-size:14px}.dayrow.past{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 7%,transparent)}
 #cal button.sel{outline:2.5px solid var(--ink);outline-offset:1px}
 .daypick{flex-basis:100%;margin-top:6px;padding-top:10px;border-top:1px solid var(--line)}.daypick .cal,.daypick .calhead{max-width:420px}.cal button.sel{outline:2.5px solid var(--blue)!important;outline-offset:1px;font-weight:800}.chip.daybtn{white-space:nowrap}.cal button:not(:disabled){cursor:pointer}
+.calcard .cal button{height:42px;font-size:14px}.calcard .cal button:not(:disabled){color:var(--ink)}.calcard .cal button.has{color:#fff}.calcard .cal button.sel{outline:3px solid var(--ink)!important;outline-offset:1px}
+.statline{margin:12px 0 0;text-align:center;font-size:13.5px}.card.today{margin-top:12px}.dayent.more{margin-top:18px;padding-top:16px;border-top:1px solid var(--line)}
+.dall{margin-top:18px}.dall summary{cursor:pointer;font-weight:700;padding:12px 0;list-style-position:inside}.dall[open] summary{margin-bottom:4px}
 .avbtn{padding:0;border:0;background:none;cursor:zoom-in;flex:none;border-radius:12px}.pv{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}.pv-in{max-width:720px;margin:0 auto;padding:14px 16px 40px}.pv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:1}.pv-big{width:100%;border-radius:16px;background:var(--soft);display:block}
 .pv-in{max-width:1120px}.pv-body{display:grid;gap:14px}.pv-left{position:sticky;top:50px;z-index:1;background:var(--bg);padding-bottom:8px;align-self:start}.pv-stage{border-radius:16px;background:var(--soft);overflow:hidden}.pv-stage .pv-big{height:28vh;object-fit:contain;border-radius:0}
 .pv-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:thin}.pv-strip button{flex:none;width:54px;height:54px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--soft);cursor:pointer;outline:1.5px solid var(--line);outline-offset:-1.5px}.pv-strip img{width:100%;height:100%;object-fit:cover;display:block}.pv-strip button[aria-current=true]{outline:3px solid var(--ink);outline-offset:1px}
@@ -287,15 +290,20 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 
   <section id="vDiary">
     <div id="dList">
-      <div class="card today" id="todayCard" style="margin-top:12px"></div>
-      <div id="dBrowse" hidden>
-      <h1 style="margin-top:22px">나의 하루툰</h1>
-      <div class="stats" id="dStats"></div>
-      <div class="card"><div class="calhead"><button class="mini" id="calPrev" aria-label="이전 달">‹</button><b id="calTitle"></b><button class="mini" id="calNext" aria-label="다음 달">›</button></div><div class="cal" id="cal"></div></div>
-      <label class="f" for="dq">찾기</label>
-      <input type="text" id="dq" placeholder="제목, 내용, 대사, 인물 이름">
-      <div class="chips" id="dPeople" style="margin:10px 0 16px"></div>
-      <div id="dEntries"></div>
+      <div id="dBrowse">
+      <div id="dResume" style="margin-top:12px"></div>
+      <div class="card calcard" style="margin-top:12px">
+        <div class="calhead"><button class="mini" id="calPrev" aria-label="이전 달">‹</button><b id="calTitle"></b><button class="mini" id="calNext" aria-label="다음 달">›</button></div>
+        <div class="cal" id="cal"></div>
+        <p class="note statline" id="dStats" hidden></p>
+      </div>
+      <div class="card today" id="todayCard" aria-live="polite"></div>
+      <details id="dAll" class="dall" hidden><summary id="dAllSum">지난 일기 모두 보기</summary>
+        <label class="f" for="dq">찾기</label>
+        <input type="text" id="dq" placeholder="제목, 내용, 대사, 인물 이름으로 찾기">
+        <div class="chips" id="dPeople" style="margin:10px 0 16px"></div>
+        <div id="dEntries"></div>
+      </details>
       </div>
     </div>
     <div id="dDetail" hidden></div>
@@ -780,23 +788,6 @@ async function saveEntry(){const s=st.script;if(restoring||!s||!st.entryId)retur
 
 /* 일기장 */
 function streak(){const S=new Set(DIARY.map(e=>e.date));let d=new Date();if(!S.has(dayKey(d)))d.setDate(d.getDate()-1);let n=0;while(S.has(dayKey(d))){n++;d.setDate(d.getDate()-1)}return n}
-function renderDiary(){const now=new Date();if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);
-  const mk=dayKey(now).slice(0,7),month=DIARY.filter(e=>e.date.startsWith(mk)).length;const top={};DIARY.forEach(e=>arr(e.cast).forEach(n=>{if(n!=='나')top[n]=(top[n]||0)+1}));const best=Object.entries(top).sort((a,b)=>b[1]-a[1])[0];
-  $('dStats').replaceChildren(...[[DIARY.length+'편','지금까지 모은 하루'],[streak()+'일','연속 기록'],[best?best[0]:month+'편',best?'제일 많이 나온 인물':'이번 달']].map(([b,s])=>h('div',{},h('b',{text:b}),h('span',{text:s}))));
-  const y=calM.getFullYear(),m=calM.getMonth();$('calTitle').textContent=`${y}년 ${m+1}월`;const has=new Set(DIARY.map(e=>e.date));const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();const cells=[...'일월화수목금토'].map(w=>h('div',{class:'dw',text:w}));
-  for(let k=0;k<first;k++)cells.push(h('div',{}));
-  for(let d=1;d<=days;d++){const key=dayKey(new Date(y,m,d)),on=has.has(key);const b=h('button',{class:(on?'has':'')+(key===dayKey(now)?' today':''),text:String(d),'aria-label':`${m+1}월 ${d}일${on?' 기록 있음':''}`});if(key<=dayKey(now))b.addEventListener('click',()=>{dSel=dSel===key?null:key;renderDiary()});else b.disabled=true;if(key===dSel)b.classList.add('sel');cells.push(b)}
-  $('cal').replaceChildren(...cells);
-  const names=PEOPLE.map(p=>p.name);$('dPeople').replaceChildren(...(names.length?['전체',...names]:[]).map(n=>{const b=h('button',{class:'chip','aria-pressed':String((dPerson||'전체')===n),text:n});b.addEventListener('click',()=>{dPerson=n==='전체'?null:n;renderDiary()});return b}));
-  renderList();renderToday()}
-function renderList(){const q=$('dq').value.trim();let L=DIARY;if(dSel)L=L.filter(e=>e.date===dSel);if(dPerson)L=L.filter(e=>nameIn(dPerson,arr(e.cast)));if(q)L=L.filter(e=>[e.title,e.logline,e.story,...arr(e.cast),...arr(e.script.panels).flatMap(p=>arr(p.lines).map(l=>l.text))].join(' ').includes(q));
-  const head=[];if(dSel){const k=dSel,has=DIARY.some(e=>e.date===k),isT=k===dayKey(new Date());head.push(h('p',{class:'note'},document.createTextNode(dayLabel(k)+(has?' 기록만 보는 중 · ':'에는 아직 기록이 없어요 · ')),h('button',{class:'linkbtn',text:'전체 보기',onclick:()=>{dSel=null;renderDiary()}})));
-    head.push(h('button',{class:has?'btn ghost':'btn',style:'margin:0 0 14px',text:(has?'이 날 하나 더 쓰기':`${isT?'오늘':dayLabel(k)} 일기 쓰기`),onclick:()=>startNew(isT?null:k)}));if(!has){$('dEntries').replaceChildren(...head);return}}
-  if(!DIARY.length){$('dEntries').replaceChildren();return}
-  $('dEntries').replaceChildren(...head,...(L.length?L.map(e=>{const P=arr(e.script.panels);return h('article',{class:'entry'},
-    h('div',{class:'meta',text:dayLabel(e.date)+' · '+e.cuts+'컷'+(e.shorts?' · 쇼츠':'')}),h('h3',{text:e.title}),h('p',{class:'ex',text:e.story||e.logline||''}),
-    h('div',{class:'thumbs'},...P.map((_,i)=>h('img',{src:burl(e.art[i]),alt:'컷 '+(i+1),loading:'lazy'}))),
-    h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn ghost',text:'보기',onclick:()=>openEntry(e)})))}):[h('p',{class:'note',text:'찾는 기록이 없어요.'})]))}
 $('dq').addEventListener('input',()=>{clearTimeout(renderList.t);renderList.t=setTimeout(renderList,200)});
 $('calPrev').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderDiary()});
 $('calNext').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderDiary()});
@@ -890,15 +881,35 @@ function drawPick(){const now=new Date(),tk=dayKey(now),cur=st.date||tk;if(!pkM)
 $('pkPrev').addEventListener('click',()=>{pkM=new Date(pkM.getFullYear(),pkM.getMonth()-1,1);drawPick()});
 $('pkNext').addEventListener('click',()=>{pkM=new Date(pkM.getFullYear(),pkM.getMonth()+1,1);drawPick()});
 drawDay();
-function renderToday(){const el=$('todayCard');if(!el)return;const tk=dayKey(new Date());const today=DIARY.filter(e=>e.date===tk);
+function renderDiary(){const now=new Date(),tk=dayKey(now);if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);if(!dSel||dSel>tk)dSel=tk;
+  const mk=tk.slice(0,7),month=DIARY.filter(e=>e.date.startsWith(mk)).length;
+  $('dStats').textContent=DIARY.length?`모은 하루 ${DIARY.length}편 · 연속 ${streak()}일 · 이번 달 ${month}편`:'';$('dStats').hidden=!DIARY.length;
+  const y=calM.getFullYear(),m=calM.getMonth();$('calTitle').textContent=`${y}년 ${m+1}월`;$('calNext').disabled=y>now.getFullYear()||y===now.getFullYear()&&m>=now.getMonth();
+  const cnt={};DIARY.forEach(e=>cnt[e.date]=(cnt[e.date]||0)+1);const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();const cells=[...'일월화수목금토'].map(w=>h('div',{class:'dw',text:w}));
+  for(let k=0;k<first;k++)cells.push(h('div',{}));
+  for(let d=1;d<=days;d++){const key=dayKey(new Date(y,m,d)),on=!!cnt[key];const b=h('button',{class:(on?'has':'')+(key===tk?' today':'')+(key===dSel?' sel':''),text:String(d),'aria-label':`${m+1}월 ${d}일${on?' 기록 있음':''}`,'aria-pressed':String(key===dSel)});
+    if(key<=tk)b.addEventListener('click',()=>{dSel=key;renderDiary();const p=$('todayCard');if(p&&p.getBoundingClientRect().top>innerHeight-120)p.scrollIntoView({behavior:'smooth',block:'nearest'})});else b.disabled=true;cells.push(b)}
+  $('cal').replaceChildren(...cells);
+  const names=PEOPLE.map(p=>p.name);$('dPeople').replaceChildren(...(names.length?['전체',...names]:[]).map(n=>{const b=h('button',{class:'chip','aria-pressed':String((dPerson||'전체')===n),text:n});b.addEventListener('click',()=>{dPerson=n==='전체'?null:n;renderList()});return b}));
+  $('dAll').hidden=!DIARY.length;$('dAllSum').textContent=`지난 일기 모두 보기 · 찾기 (${DIARY.length}편)`;
+  renderList();renderToday()}
+function renderList(){const q=$('dq').value.trim();let L=DIARY;if(dPerson)L=L.filter(e=>nameIn(dPerson,arr(e.cast)));if(q)L=L.filter(e=>[e.title,e.logline,e.story,...arr(e.cast),...arr(e.script.panels).flatMap(p=>arr(p.lines).map(l=>l.text))].join(' ').includes(q));
+  if(!DIARY.length){$('dEntries').replaceChildren();return}
+  $('dEntries').replaceChildren(...(L.length?L.map(e=>{const P=arr(e.script.panels);return h('article',{class:'entry'},
+    h('div',{class:'meta',text:dayLabel(e.date)+' · '+e.cuts+'컷'+(e.shorts?' · 쇼츠':'')}),h('h3',{text:e.title}),h('p',{class:'ex',text:e.story||e.logline||''}),
+    h('div',{class:'thumbs'},...P.map((_,i)=>h('img',{src:burl(e.art[i]),alt:'컷 '+(i+1),loading:'lazy'}))),
+    h('div',{class:'row',style:'margin-top:10px'},h('button',{class:'btn ghost',text:'보기',onclick:()=>openEntry(e)})))}):[h('p',{class:'note',text:'찾는 기록이 없어요.'})]))}
+function renderToday(){const el=$('todayCard');if(!el)return;const tk=dayKey(new Date());const k=dSel&&dSel<=tk?dSel:tk;const isT=k===tk;const list=DIARY.filter(e=>e.date===k);
   const inMem=st.script&&!DIARY.some(e=>e.id===st.entryId);const res=!inMem&&RESUME&&RESUME.script&&!DIARY.some(e=>e.id===RESUME.entryId)?RESUME:null;
-  const kids=[];
-  if(today.length){const e=today[0];kids.push(h('p',{class:'eyebrow',text:'오늘의 하루툰'}),h('h2',{class:'h2',text:e.title}),h('div',{class:'thumbs',style:'margin:10px 0 12px'},...arr(e.script.panels).map((_,i)=>h('img',{src:burl(e.art[i]),alt:'컷 '+(i+1)}))),
-      h('div',{class:'row'},h('button',{class:'btn',text:'보기 · 공유하기',onclick:()=>openEntry(e,true)}),h('button',{class:'btn ghost',text:'하나 더 기록하기',onclick:startNew})))}
-  else{kids.push(h('p',{class:'eyebrow',text:dayLabel(tk)}),h('h2',{class:'h2',text:DIARY.length?'오늘은 어떤 하루였어요?':'첫 하루를 웹툰으로 남겨 보세요'}),h('p',{class:'note',style:'margin:4px 0 12px',text:'글, 말, 사진 중 있는 것만 주면 웹툰과 쇼츠로 만들어 일기장에 쌓아 둬요.'}),h('button',{class:'btn',text:'오늘 하루 기록하기',onclick:startNew}))}
-  if(inMem)kids.push(h('button',{class:'btn ghost',style:'margin-top:10px',text:`만들던 "${st.script.title||'웹툰'}" 이어서 하기`,onclick:()=>{showTab('make');go(3)}}));
-  else if(res)kids.push(h('button',{class:'btn ghost',style:'margin-top:10px',text:`만들던 "${str(res.script.title)||'웹툰'}" 이어서 하기`,onclick:()=>{try{restoreWork(res);RESUME=null;document.querySelectorAll('#s1 .resume').forEach(x=>x.remove());showTab('make');go(3)}catch(x){RESUME=null;renderToday()}}}));
-  kids.push(h('p',{class:'note',style:'margin:12px 0 0'},document.createTextNode('밀린 날이 있나요? '),h('button',{class:'linkbtn',text:'지난 날 일기 쓰기',onclick:()=>{const d=new Date();d.setDate(d.getDate()-1);startNew(dayKey(d));$('dayPick').hidden=false;pkM=null;drawPick();drawDay()}})));
+  const rs=[];if(inMem)rs.push(h('button',{class:'btn ghost',style:'margin:0 0 12px',text:`만들던 "${st.script.title||'웹툰'}" 이어서 하기`,onclick:()=>{showTab('make');go(3)}}));
+  else if(res)rs.push(h('button',{class:'btn ghost',style:'margin:0 0 12px',text:`만들던 "${str(res.script.title)||'웹툰'}" 이어서 하기`,onclick:()=>{try{restoreWork(res);RESUME=null;document.querySelectorAll('#s1 .resume').forEach(x=>x.remove());showTab('make');go(3)}catch(x){RESUME=null;renderToday()}}}));
+  $('dResume').replaceChildren(...rs);
+  const kids=[h('p',{class:'eyebrow',text:dayLabel(k)+(isT?' · 오늘':'')})];
+  if(list.length){list.forEach((e,i)=>kids.push(h('div',{class:'dayent'+(i?' more':'')},h('h2',{class:'h2',text:e.title}),h('div',{class:'thumbs',style:'margin:10px 0 12px'},...arr(e.script.panels).map((_,j)=>h('img',{src:burl(e.art[j]),alt:'컷 '+(j+1)}))),
+      h('button',{class:'btn',style:'margin-top:0',text:'보기 · 공유하기',onclick:()=>openEntry(e,true)}))));
+    kids.push(h('button',{class:'btn ghost',style:'margin-top:10px',text:'이 날 하나 더 쓰기',onclick:()=>startNew(isT?null:k)}))}
+  else kids.push(h('h2',{class:'h2',text:isT?(DIARY.length?'오늘은 어떤 하루였어요?':'첫 하루를 웹툰으로 남겨 보세요'):'이 날은 아직 기록이 없어요'}),h('p',{class:'note',style:'margin:4px 0 0',text:isT?'글, 말, 사진 중 있는 것만 주면 웹툰과 쇼츠로 만들어 일기장에 쌓아 둬요.':'밀린 날도 괜찮아요. 기억나는 만큼만 적으면 그날 웹툰으로 만들어 둬요.'}),
+    h('button',{class:'btn',text:isT?'오늘 일기 쓰기':`${dayLabel(k)} 일기 쓰기`,onclick:()=>startNew(isT?null:k)}));
   el.replaceChildren(...kids);$('dBrowse').hidden=false}
 function startNew(date){$('dayPick').hidden=true;setDay(typeof date==='string'?date:null);if(!st.script){const me=PEOPLE.find(p=>p.name==='나');st.artStyle=me&&me.art||'webtoon';renderArts()}showTab('make');go(1);setTimeout(()=>{try{$('story').focus({preventScroll:true})}catch(x){}},300)}
 $('backHome').addEventListener('click',()=>showTab('diary'));
