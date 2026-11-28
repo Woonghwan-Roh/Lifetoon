@@ -177,6 +177,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
       <label class="f">목소리</label>
       <div class="chips" id="sVoice"><button class="chip" aria-pressed="true" data-v="coral">밝은 목소리</button><button class="chip" aria-pressed="false" data-v="onyx">굵은 목소리</button><button class="chip" aria-pressed="false" data-v="sage">차분한 목소리</button></div>
       <label class="remember" style="margin-top:12px"><input type="checkbox" id="sBgm" checked> 배경음악 넣기</label>
+      <label class="remember" style="margin-top:8px"><input type="checkbox" id="sMove" checked> 인물 움직이기 (AI가 인물을 찾아 오려서 움직여요 · 약 10원)</label>
       <div class="cost" id="sCost"></div>
       <button class="btn" id="sMake" style="margin-top:12px">쇼츠 영상 만들기</button>
       <div id="sMsg" aria-live="polite"></div>
@@ -366,7 +367,7 @@ async function drawOne(i){const s=st.script,p=s.panels[i];const cast=(s.characte
   const prompt=`${p.image_prompt}\nCharacters (keep identical in every panel): ${cast}.\n${how} ${ref?'The FIRST attached image is the reference panel: keep exactly the same character designs, faces, hairstyles, outfits and art style as it.':''}\nLandscape frame. Do NOT draw any text, letters, captions or speech bubbles.`;
   let url=null,err=null;for(let t=0;t<2&&!url;t++){try{url=await genImage(prompt,refs)}catch(e){err=e}}
   if(!url)throw err||{code:'noimage'};
-  spent+=perPanel(refs.length);const ab=dataToBlob(url);st.artBlob[i]=ab;st.art[i]=ab?URL.createObjectURL(ab):url;if(!st.ref){st.ref=ab;st.refIdx=i}drawScript();drawCost();return url}
+  spent+=perPanel(refs.length);const ab=dataToBlob(url);st.artBlob[i]=ab;st.art[i]=ab?URL.createObjectURL(ab):url;if(st.script&&st.script.panels&&st.script.panels[i])delete st.script.panels[i].figs;if(!st.ref){st.ref=ab;st.refIdx=i}drawScript();drawCost();return url}
 function keyProblem(){const k=$('gkey').value.trim();if(!k)return '';if(/^key_/.test(k))return '이건 Tracking ID(key_...)예요. 비밀 키가 아니에요. OpenAI API Keys 화면에서 "Create new secret key"로 새로 만들고, 뜨는 sk-... 전체를 복사해 넣어 주세요.';if(prov==='openai'&&!/^sk-/.test(k))return 'OpenAI 키는 sk- 로 시작해요. 다시 확인해 주세요.';if(prov==='openai'&&k.length<40)return '키가 너무 짧아요. sk-... 전체를 끝까지 복사했는지 확인해 주세요.';if(prov==='google'&&!/^AIza/.test(k))return 'Gemini 키는 보통 AIza 로 시작해요. 다시 확인해 주세요.';return ''}
 function needKey(){const kp=LOCAL&&keyProblem();if(kp){$('drawmsg').replaceChildren(h('div',{class:'err',text:kp}));$('keycard').scrollIntoView({behavior:'smooth'});$('gkey').focus();return true}if(LOCAL&&$('gkey').value.trim())return false;$('drawmsg').replaceChildren(h('div',{class:'err',text:LOCAL?'맨 위 "그림 AI" 칸에 OpenAI(또는 Gemini) API 키를 먼저 넣어 주세요.':'그림 자동 생성은 이 파일을 내 컴퓨터에서 직접 열었을 때만 돼요.'}));$('drawbox').scrollIntoView({behavior:'smooth',block:'center'});if(LOCAL)setTimeout(()=>{$('keycard').scrollIntoView({behavior:'smooth'});$('gkey').focus()},900);return true}
 async function drawSingle(i){if(drawing||needKey())return;drawing=true;drawState();$('drawmsg').replaceChildren();busy($('drawmsg'),`컷 ${i+1} 그리는 중이에요… (20초~1분)`);drawScript();
@@ -500,6 +501,31 @@ function blurBg(im){const c=document.createElement('canvas');c.width=SW;c.height
 function chunks(text){const parts=String(text||'').split(/(?<=[.!?…~])\s+/).map(x=>x.trim()).filter(Boolean);return parts.length?parts:['']}
 function strokeText(g,text,x,y,size,color,maxW,weight){g.font=`${weight||900} ${size}px "Noto Sans KR", sans-serif`;const L=wrap(g,text,maxW).slice(0,3);g.textAlign='center';g.textBaseline='top';g.lineJoin='round';L.forEach((l,n)=>{g.lineWidth=size*.22;g.strokeStyle='#111';g.strokeText(l,x,y+n*size*1.25);g.fillStyle=color;g.fillText(l,x,y+n*size*1.25)});g.textAlign='left';return L.length*size*1.25}
 const ease=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+const c01=v=>Math.min(1,Math.max(0,v));
+function shrinkBlob(im,max){const sc=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);return new Promise(r=>c.toBlob(b=>r(b),'image/jpeg',.85))}
+async function findFigs(imgs){const s=st.script;const need=s.panels.map((p,i)=>imgs[i]&&!Array.isArray(p.figs)?i:-1).filter(i=>i>=0);if(!need.length)return;
+  const blobs=(await Promise.all(need.map(i=>shrinkBlob(imgs[i],512)))).filter(Boolean);if(blobs.length!==need.length)return;
+  const prompt=`웹툰 컷 이미지 ${need.length}장입니다(첨부 순서대로 1~${need.length}번). 각 컷에서 사람·동물 같은 주요 등장인물을 최대 3명까지 찾아, 인물의 머리부터 보이는 몸 끝까지 감싸는 사각형을 이미지 너비·높이 대비 0~1 비율로 주세요(x,y는 왼쪽 위 모서리). 말풍선·글자·배경 사물은 제외. 인물이 없으면 빈 배열.
+다음 JSON만 출력: {"panels":[[{"x":0.1,"y":0.2,"w":0.3,"h":0.7}]]} (panels 길이는 정확히 ${need.length})`;
+  const o=parseJSON(await askAI(prompt,blobs,'quick'));const P=arr(o.panels);
+  need.forEach((i,n)=>{s.panels[i].figs=arr(P[n]).map(f=>({x:+f.x,y:+f.y,w:+f.w,h:+f.h})).filter(f=>[f.x,f.y,f.w,f.h].every(Number.isFinite)&&f.w>.06&&f.h>.1).slice(0,3).map(f=>{const x=c01(f.x),y=c01(f.y);return {x,y,w:Math.min(f.w,1-x),h:Math.min(f.h,1-y)}})})}
+function featherMask(g,w,hh){g.globalCompositeOperation='destination-in';g.save();g.translate(w/2,hh/2);g.scale(w/2,hh/2);const gr=g.createRadialGradient(0,0,0,0,0,1);gr.addColorStop(0,'rgba(0,0,0,1)');gr.addColorStop(.72,'rgba(0,0,0,1)');gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(-1,-1,2,2);g.restore();g.globalCompositeOperation='source-over'}
+function rig(im,figs){if(!im||!Array.isArray(figs)||!figs.length)return null;const W=im.width,H=im.height;
+  const tiny=document.createElement('canvas');tiny.width=Math.max(8,Math.round(W/18));tiny.height=Math.max(8,Math.round(H/18));tiny.getContext('2d').drawImage(im,0,0,tiny.width,tiny.height);
+  const bg=document.createElement('canvas');bg.width=W;bg.height=H;const bgc=bg.getContext('2d');bgc.drawImage(im,0,0);
+  const sprites=figs.map(f=>{const px=f.w*.1,py=f.h*.08,fx=c01(f.x-px),fy=c01(f.y-py),fw=Math.min(1,f.x+f.w+px)-fx,fh=Math.min(1,f.y+f.h+py)-fy;
+    const sx=fx*W,sy=fy*H,sw=Math.max(2,fw*W),sh=Math.max(2,fh*H);
+    const c=document.createElement('canvas');c.width=Math.round(sw);c.height=Math.round(sh);const cg=c.getContext('2d');cg.drawImage(im,sx,sy,sw,sh,0,0,c.width,c.height);featherMask(cg,c.width,c.height);
+    const b=document.createElement('canvas');b.width=c.width;b.height=c.height;const bgg=b.getContext('2d');bgg.imageSmoothingQuality='high';bgg.drawImage(tiny,sx/W*tiny.width,sy/H*tiny.height,sw/W*tiny.width,sh/H*tiny.height,0,0,b.width,b.height);featherMask(bgg,b.width,b.height);bgc.drawImage(b,sx+sw*.12,sy+sh*.08,sw*.76,sh*.84);
+    return {c,fx,fy,fw,fh}});
+  return {bg,sprites}}
+function drawRig(g,sg,R,zs,dx,dy,u,pr,dir){const im=sg.img,sc=Math.max(BW/im.width,BH/im.height)*zs,dw=im.width*sc,dh=im.height*sc,ix=BX+(BW-dw)/2+dx,iy=BY+(BH-dh)/2+dy;
+  g.drawImage(R.bg,ix,iy,dw,dh);const fun=sTone==='fun',L=sg.p.lines||[];
+  R.sprites.forEach((S,n)=>{const ph=u*(fun?7.5:4.2)+n*1.9;const bob=fun?Math.abs(Math.sin(ph))*12:(Math.sin(ph)*.5+.5)*6;
+    let jump=0;[[0,.45],[1,.95]].forEach(([k,at])=>{if(L[k]&&L[k].text&&k%R.sprites.length===n){const q=(u-at)/.3;if(q>0&&q<1)jump+=Math.sin(q*Math.PI)*(fun?30:16)}});
+    const breath=1+.012*Math.sin(ph*.5),s=1.035*breath,par=-dir*22*pr;
+    const w=S.fw*dw,hh=S.fh*dh,cx=ix+(S.fx+S.fw/2)*dw+par,by=iy+(S.fy+S.fh)*dh;
+    g.save();g.translate(cx,by-bob-jump);g.scale(s,s*(1+.01*Math.sin(ph)));g.drawImage(S.c,-w/2,-hh,w,hh);g.restore()})}
 function frame(g,segs,t,title){let k=0;while(k<segs.length-1&&t>=segs[k].start+segs[k].dur)k++;const sg=segs[k],u=Math.max(0,t-sg.start),pr=Math.min(1,u/sg.dur);
   g.globalAlpha=1;g.drawImage(sg.bg,0,0);
   const np=segs.filter(x=>x.type==='panel').length;let pi=0;segs.forEach(x=>{if(x.type!=='panel')return;const bw=(SW-80-(np-1)*8)/np,bx=40+pi*(bw+8);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(bx,48,bw,8);const f=x===sg?pr:t>x.start+x.dur?1:0;g.fillStyle='#fff';g.fillRect(bx,48,bw*f,8);pi++});
@@ -508,7 +534,7 @@ function frame(g,segs,t,title){let k=0;while(k<segs.length-1&&t>=segs[k].start+s
   else if(sg.type==='outro'){const s=0.7+0.3*ease(u/0.5);g.save();g.translate(SW/2,780);g.scale(s,s);g.globalAlpha=Math.min(1,u/0.3);strokeText(g,'하루툰',0,-60,150,'#FFD24C',SW);g.fillStyle='#fff';g.font='700 44px "Noto Sans KR", sans-serif';g.textAlign='center';g.fillText('나의 하루를 웹툰으로',0,150);g.restore();g.textAlign='left';g.globalAlpha=1}
   else{const p=sg.p,enter=ease(u/0.3),ox=(1-enter)*SW*.7;let sx=0,sy=0;if(p.star&&u<0.7){const a=(1-u/0.7)*14;sx=Math.sin(u*70)*a;sy=Math.cos(u*55)*a}
     g.save();g.globalAlpha=enter;g.translate(ox+sx,sy);g.fillStyle='#fff';rrect(g,BX-8,BY-8,BW+16,BH+16,30);g.fill();g.save();rrect(g,BX,BY,BW,BH,24);g.clip();g.fillStyle='#ECEBF0';g.fillRect(BX,BY,BW,BH);
-    if(sg.img){const zs=(p.star?1.12:1.04)+(p.star?.14:.09)*pr,dir=sg.idx%2?-1:1;coverDraw(g,sg.img,BX,BY,BW,BH,zs,dir*40*pr,-12*pr)}else{g.fillStyle='#5C5A66';g.font='700 40px "Noto Sans KR", sans-serif';g.textAlign='center';wrap(g,p.scene||'',BW-120).slice(0,3).forEach((l,n)=>g.fillText(l,BX+BW/2,BY+BH/2-40+n*54));g.textAlign='left'}
+    if(sg.img){const zs=(p.star?1.12:1.04)+(p.star?.14:.09)*pr,dir=sg.idx%2?-1:1;if(sg.rig)drawRig(g,sg,sg.rig,zs,dir*40*pr,-12*pr,u,pr,dir);else coverDraw(g,sg.img,BX,BY,BW,BH,zs,dir*40*pr,-12*pr)}else{g.fillStyle='#5C5A66';g.font='700 40px "Noto Sans KR", sans-serif';g.textAlign='center';wrap(g,p.scene||'',BW-120).slice(0,3).forEach((l,n)=>g.fillText(l,BX+BW/2,BY+BH/2-40+n*54));g.textAlign='left'}
     g.translate(BX,BY);const kk=BW/600;const L=p.lines||[];[[0,0.45,false,44],[1,0.95,true,130]].forEach(([n,at,right,yy])=>{const ln=L[n];if(!ln||!ln.text||u<at)return;const a=Math.min(1,(u-at)/0.15);g.save();g.globalAlpha=enter*a;bubble(g,ln.text,right?BW-10*kk:10*kk,yy*kk*.8,right,BW,kk);g.restore()});
     g.restore();if(p.star){g.fillStyle='#FFD24C';rrect(g,BX+20,BY-34,190,64,32);g.fill();g.fillStyle='#1C1B22';g.font='900 34px "Noto Sans KR", sans-serif';g.textBaseline='middle';g.fillText('★ 명장면',BX+42,BY-2);g.textBaseline='top'}g.restore();g.globalAlpha=1}
   const cs=sg.chunks;let ci=0;if(cs.length>1){const a0=sg.start+sg.delay,ad=sg.adur||sg.dur-sg.delay;const tot=cs.reduce((s,c)=>s+c.length,0)||1;let acc=0;const x=(t-a0)/ad*tot;for(let n=0;n<cs.length;n++){acc+=cs[n].length;if(x<acc){ci=n;break}ci=n}}
@@ -529,10 +555,12 @@ async function makeShorts(){const s=st.script;if(!s||sBusy||drawing)return;const
     const bufs=await Promise.all(parts.map(x=>tts(x).catch(e=>{voiceErr=e;return null})));
     await fontsReady();try{await document.fonts.load('900 104px "Noto Sans KR"')}catch(e){}
     const imgsP=await Promise.all(s.panels.map(async(p,i)=>{const ph=photoOf(p);const src=st.art[i]||(ph&&ph.url);if(!src)return null;try{return await loadImg(src)}catch(e){return null}}));
+    const moveOn=$('sMove')&&$('sMove').checked;if(moveOn&&imgsP.some(Boolean)&&s.panels.some((p,i)=>imgsP[i]&&!Array.isArray(p.figs))){busy(msg,'인물을 찾아서 움직임을 붙이는 중이에요… (10초 정도)');try{await findFigs(imgsP)}catch(e){}}
+    const rigs=s.panels.map((p,i)=>{if(!moveOn)return null;try{return rig(imgsP[i],p.figs)}catch(e){return null}});
     const firstImg=imgsP.find(Boolean)||null,lastImg=[...imgsP].reverse().find(Boolean)||null;
     const segs=[];let at=0;const per=sTone==='fun'?.1:.13;
     const push=(type,text,buf,extra)=>{const delay=type==='panel'?.35:.45,adur=buf?buf.duration:Math.max(1.2,String(text||'').length*per);const dur=Math.max(type==='panel'?2.8:2.3,delay+adur+(type==='outro'?.9:.45));segs.push({type,text,buf,delay,adur,dur,start:at,chunks:chunks(text),...extra});at+=dur};
-    push('intro',parts[0],bufs[0],{bg:blurBg(firstImg)});s.panels.forEach((p,i)=>push('panel',parts[i+1],bufs[i+1],{p,idx:i,img:imgsP[i],bg:blurBg(imgsP[i]||firstImg)}));push('outro',parts.at(-1),bufs.at(-1),{bg:blurBg(lastImg)});
+    push('intro',parts[0],bufs[0],{bg:blurBg(firstImg)});s.panels.forEach((p,i)=>push('panel',parts[i+1],bufs[i+1],{p,idx:i,img:imgsP[i],rig:imgsP[i]?rigs[i]:null,bg:blurBg(imgsP[i]||firstImg)}));push('outro',parts.at(-1),bufs.at(-1),{bg:blurBg(lastImg)});
     const total=at;const g=cv.getContext('2d');frame(g,segs,0,s.title||'하루툰');
     $('sView').hidden=false;cv.hidden=false;$('sVideo').hidden=true;$('sVideo').removeAttribute('src');$('sView').scrollIntoView({behavior:'smooth',block:'center'});
     const dest=actx.createMediaStreamDestination(),out=actx.createGain();out.connect(dest);out.connect(actx.destination);
