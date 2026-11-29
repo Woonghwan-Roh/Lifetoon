@@ -159,7 +159,7 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .dall{margin-top:18px}.dall summary{cursor:pointer;font-weight:700;padding:12px 0;list-style-position:inside}.dall[open] summary{margin-bottom:4px}
 .mini.keep.on{background:var(--soft);font-weight:700}
 .ordrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:14px 0 4px}.ordrow .note{margin:0}.mini.ordbtn.on{background:var(--ink);color:var(--bg)}
-.eord{display:flex;align-items:center;gap:8px;margin:14px 0 6px}.eord b{margin-right:auto}.eimg.ord{outline:2px dashed var(--line);outline-offset:3px}
+.eord{display:flex;align-items:center;gap:8px;margin:14px 0 6px}.eord b{margin-right:auto}.ordgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:12px 0 18px}.ocard{border:1px solid var(--line);border-radius:14px;padding:6px 8px 8px;cursor:grab;background:var(--bg)}.ocard.drag{opacity:.4}.ocard.over{outline:3px solid var(--blue,#2F54EB);outline-offset:2px}.ocard .eord{margin:0 0 6px;gap:4px}.ocard .eord .mini{padding:4px 10px}.ocard .eimg{margin:0;pointer-events:none}@media(min-width:820px){.ordgrid{grid-template-columns:repeat(auto-fill,minmax(165px,1fr))}}
 .bxopen{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:12px}.bxopen small{font-weight:400;font-size:12.5px;color:var(--sub)}
 .bx .pv-in{max-width:760px;padding-bottom:120px}
 .bx-steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.bx-steps span{font-size:12.5px;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--sub)}.bx-steps span.on{background:var(--ink);color:var(--bg);font-weight:700}.bx-steps span.done{color:var(--ink)}
@@ -1390,6 +1390,9 @@ $('dq').addEventListener('input',()=>{clearTimeout(renderList.t);renderList.t=se
 $('calPrev').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()-1,1);renderDiary()});
 $('calNext').addEventListener('click',()=>{calM=new Date(calM.getFullYear(),calM.getMonth()+1,1);renderDiary()});
 async function withEntry(e,fn){const keep={script:st.script,art:st.art,photos:st.photos};st.script=e.script;st.art={};for(const k in e.art)st.art[k]=burl(e.art[k]);st.photos=[];try{return await fn()}finally{st.script=keep.script;st.art=keep.art;st.photos=keep.photos}}
+async function moveEntryTo(e,i,j){const P=arr(e.script.panels);if(j<0||j>=P.length||i===j)return;if(drawing&&st.entryId===e.id)return;const d=j>i?1:-1;const live=st.entryId===e.id&&st.script&&st.script.panels.length===P.length;
+  for(let k=i;k!==j;k+=d){[P[k],P[k+d]]=[P[k+d],P[k]];const a=e.art[k];e.art[k]=e.art[k+d];e.art[k+d]=a;if(live){restoring=true;try{movePanel(k,k+d)}finally{restoring=false}}}
+  e.updated=Date.now();if(e.shorts)e.shortsOld=true;await DB.put('diary',e.id,e);await reloadData();openEntry(allE().find(x=>x.id===e.id)||e,false,true);const b=$('dDetail').querySelectorAll('.ocard')[j];if(b)b.scrollIntoView({block:'nearest'})}
 async function moveEntryPanel(e,i,j){const P=arr(e.script.panels);if(j<0||j>=P.length)return;if(drawing&&st.entryId===e.id)return;[P[i],P[j]]=[P[j],P[i]];const a=e.art[i];e.art[i]=e.art[j];e.art[j]=a;e.updated=Date.now();if(e.shorts)e.shortsOld=true;
   if(st.entryId===e.id&&st.script&&st.script.panels.length===P.length){restoring=true;try{movePanel(i,j)}finally{restoring=false}}
   await DB.put('diary',e.id,e);await reloadData();const f=allE().find(x=>x.id===e.id)||e;openEntry(f,false,true);const b=$('dDetail').querySelectorAll('.eord')[j];if(b){b.scrollIntoView({block:'center'});const k=b.querySelector(j<i?'.up':'.dn')||b.querySelector('button:not(:disabled)');if(k&&!k.disabled)k.focus()}}
@@ -1401,8 +1404,12 @@ function openEntry(e,toShare,ord){const P=arr(e.script.panels),msg=h('div',{});l
     h('p',{class:'note',style:'margin:14px 0 0',text:epLab(e)+' · '+dayLabel(pkOf(e)&&pkOf(e).date||e.date)+' · '+e.cuts+'컷'+((m=>m?' · '+m[1]+' '+m[2]:'')(moodOf(e.script.mood)))}),h('h1',{text:e.title}),e.logline?h('p',{class:'lead',text:e.logline}):null,
     e.script&&e.script.places?h('p',{class:'bx-places',text:'📍 '+e.script.places}):null,
     e.story?h('div',{class:'ai',text:e.story}):null,
-    h('div',{class:'ordrow'},ord?null:h('button',{class:'mini edbtn',text:'📖 웹툰처럼 보기',onclick:()=>openReader(e)}),ord?null:h('button',{class:'mini edbtn',text:'✏️ 글·글꼴 꾸미기',onclick:()=>openTextEd(entryTextTarget(e),0)}),ordBtn,ord?h('span',{class:'note',text:'바꾸면 바로 저장돼요.'+(e.shorts?' 쇼츠 영상은 예전 순서 그대로라, "이어서 고치기"에서 다시 만들어 주세요.':'')}):h('span',{class:'note',text:'컷을 누르면 글을 고치고 옮길 수 있어요.'})),
-    ...P.flatMap((p,i)=>[ord?h('div',{class:'eord'},h('b',{text:'컷 '+(i+1)}),h('button',{class:'mini up',text:'↑ 위로','aria-label':'컷 '+(i+1)+' 위로',...(i===0?{disabled:''}:{}),onclick:()=>moveEntryPanel(e,i,i-1)}),h('button',{class:'mini dn',text:'↓ 아래로','aria-label':'컷 '+(i+1)+' 아래로',...(i===P.length-1?{disabled:''}:{}),onclick:()=>moveEntryPanel(e,i,i+1)})):null,entryPic(e,p,i,ord)]),
+    h('div',{class:'ordrow'},ord?null:h('button',{class:'mini edbtn',text:'📖 웹툰처럼 보기',onclick:()=>openReader(e)}),ord?null:h('button',{class:'mini edbtn',text:'✏️ 글·글꼴 꾸미기',onclick:()=>openTextEd(entryTextTarget(e),0)}),ordBtn,ord?h('span',{class:'note',text:'◀ ▶ 버튼이나 끌어다 놓기로 옮겨요. 바꾸면 바로 저장돼요.'+(e.shorts?' 쇼츠 영상은 예전 순서 그대로라, "이어서 고치기"에서 다시 만들어 주세요.':'')}):h('span',{class:'note',text:'컷을 누르면 글을 고치고 옮길 수 있어요.'})),
+    ...(ord?[h('div',{class:'ordgrid'},...P.map((p,i)=>{const card=h('div',{class:'ocard',draggable:'true'},h('div',{class:'eord'},h('b',{text:'컷 '+(i+1)}),h('button',{class:'mini up',text:'◀','aria-label':'컷 '+(i+1)+' 앞으로',...(i===0?{disabled:''}:{}),onclick:()=>moveEntryPanel(e,i,i-1)}),h('button',{class:'mini dn',text:'▶','aria-label':'컷 '+(i+1)+' 뒤로',...(i===P.length-1?{disabled:''}:{}),onclick:()=>moveEntryPanel(e,i,i+1)})),entryPic(e,p,i,true));
+        card.addEventListener('dragstart',ev=>{ev.dataTransfer.effectAllowed='move';ev.dataTransfer.setData('text/plain',String(i));card.classList.add('drag')});card.addEventListener('dragend',()=>card.classList.remove('drag'));
+        card.addEventListener('dragover',ev=>{ev.preventDefault();card.classList.add('over')});card.addEventListener('dragleave',()=>card.classList.remove('over'));
+        card.addEventListener('drop',ev=>{ev.preventDefault();card.classList.remove('over');const f=parseInt(ev.dataTransfer.getData('text/plain'),10);if(Number.isInteger(f)&&f!==i)moveEntryTo(e,f,i)});return card}))]
+      :P.map((p,i)=>entryPic(e,p,i,false))),
     e.shorts?h('video',{src:burl(e.shorts),controls:'',playsinline:'',style:'width:min(100%,300px);display:block;margin:8px auto 14px;border-radius:16px;background:#000'}):null,
     ord?null:albumBox(e),
     ord?null:moodNoteBox(e),
