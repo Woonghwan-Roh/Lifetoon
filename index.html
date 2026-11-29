@@ -229,6 +229,15 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .bx-steps .bx-stepbtn{font:inherit;font-size:12.5px;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--ink);border:1.5px solid var(--blue);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .bx-steps .bx-stepbtn:hover{background:var(--blueSoft)}
 .bx-todo{margin:0 0 14px;padding:14px 16px;border-radius:16px;border:1.5px solid var(--line);background:var(--soft)}.bx-todo.need{border:2px solid var(--blue)}.bx-todo .row{gap:8px}.bx-todo .btn{margin:0}
+.pvs{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;margin:8px 0 0;scroll-snap-type:x proximity}
+.pvs-c{flex:0 0 auto;width:68px;display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:var(--ink);scroll-snap-align:start}
+.pvs-c img,.pvs-c i{width:64px;height:64px;border-radius:12px;object-fit:cover;background:var(--soft);border:2px solid transparent;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:22px;color:var(--sub);box-sizing:border-box}
+.pvs-c.empty i{border:1.5px dashed var(--line)}.pvs-c span{font-size:11.5px;line-height:1.2;text-align:center;color:var(--sub)}
+.pvs-c.on img{border-color:var(--blue)}.pvs-c.on span{color:var(--ink);font-weight:700}.pvs-c.want i{border:2px solid var(--blue);color:var(--blue)}
+.pvs-go{width:auto;margin:0;padding:10px 18px;min-height:44px}
+.welcome{border:2px solid var(--blue);margin-bottom:14px}.welcome .btn{margin:0}
+#vProj>h1:first-child,#vPeople>h1:first-child{margin-top:18px}
+.ptools{margin-top:8px}.ptools>summary{cursor:pointer;font-size:13px;color:var(--sub);list-style:none;padding:6px 0;display:inline-block}.ptools>summary::-webkit-details-marker{display:none}.ptools>summary::before{content:'⋯ '}.ptools[open]>summary{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -630,7 +639,7 @@ function drawScript(){autosave();entrySoon();const s=st.script;$('ttl').textCont
     const cp=h('button',{class:'mini',text:'그림 주문서 복사',onclick:()=>copy(p.image_prompt||'',cp)});
     const dr=h('button',{class:'mini draw',text:st.art[i]?'이 컷 다시 그리기':'이 컷 웹툰으로 그리기',onclick:()=>drawSingle(i)});if(drawing)dr.disabled=true;
     const kp=photoOf(p)?h('button',{class:'mini keep'+(p.keep?' on':''),text:p.keep?'↺ 그림으로 그리기':'📷 사진 그대로 쓰기','aria-label':'컷 '+(i+1)+(p.keep?' 그림으로 그리기':' 사진 그대로 쓰기'),onclick:()=>keepPhoto(i,!p.keep)}):null;if(kp&&drawing)kp.disabled=true;
-    return h('article',{class:'panel'},box,h('div',{class:'pbody'},orderBar(i,s.panels.length),h('div',{class:'scene',text:p.scene||''}),...(p.lines||[]).map(l=>h('div',{},h('b',{text:(l.who||'')+': '}),document.createTextNode(l.text||''))),h('div',{class:'note',style:'margin-top:8px',text:'그림 주문서 (그림 AI에 붙여 넣기)'}),prm,h('div',{class:'row'},h('button',{class:'mini edbtn',text:'✏️ 글 꾸미기','aria-label':'컷 '+(i+1)+' 글 꾸미기',onclick:()=>openTextEd(makeTextTarget(),i)}),p.keep&&photoOf(p)?null:dr,kp,cp,up)))}))}
+    return h('article',{class:'panel'},box,h('div',{class:'pbody'},orderBar(i,s.panels.length),h('div',{class:'scene',text:p.scene||''}),...(p.lines||[]).map(l=>h('div',{},h('b',{text:(l.who||'')+': '}),document.createTextNode(l.text||''))),h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'mini edbtn',text:'✏️ 글 꾸미기','aria-label':'컷 '+(i+1)+' 글 꾸미기',onclick:()=>openTextEd(makeTextTarget(),i)}),p.keep&&photoOf(p)?null:dr,kp),h('details',{class:'ptools'},h('summary',{text:'더 보기 (내 그림 올리기 · 그림 주문서)'}),h('div',{class:'row',style:'margin-top:6px'},up,cp),h('div',{class:'note',style:'margin-top:8px',text:'그림 주문서: 다른 그림 AI에 직접 붙여 넣을 때 써요.'}),prm)))}))}
 
 /* 그림 자동 생성 */
 let prov='openai',drawing=false,qual='medium',spent=0;
@@ -648,9 +657,9 @@ const tier=()=>{const L=TIERS[prov].list;return L.find(t=>t.id===qual)||L.find(t
 const perPanel=(refs)=>tier().out+TIERS[prov].ref*refs;
 const usd=v=>'$'+(v<0.1?v.toFixed(3):v.toFixed(2));
 const won=v=>'약 '+(Math.round(v*KRW/10)*10).toLocaleString('ko-KR')+'원';
-function drawQual(){$('qual').replaceChildren(...TIERS[prov].list.map(t=>{const b=h('button',{class:'chip','aria-pressed':String(t.id===tier().id),onclick:()=>{qual=t.id;drawQual();drawState()}},document.createTextNode(t.name+' · '+usd(t.out+TIERS[prov].ref*2)+'/컷'),h('small',{text:t.desc}));return b}))}
+function drawQual(){$('qual').replaceChildren(...TIERS[prov].list.map(t=>{const b=h('button',{class:'chip','aria-pressed':String(t.id===tier().id),onclick:()=>{qual=t.id;drawQual();drawState()}},document.createTextNode(t.name+' · 컷당 '+won(t.out+TIERS[prov].ref*2)),h('small',{text:t.desc}));return b}))}
 function drawCost(){const n=(st.script&&st.script.panels||[]).length||6;const est=perPanel(1)+perPanel(2)*(n-1);
-  $('cost').replaceChildren(...[h('div',{},document.createTextNode('이번 '+n+'컷 예상 비용 '),h('b',{text:usd(est)}),document.createTextNode(' ('+won(est)+')')),
+  $('cost').replaceChildren(...[h('div',{},document.createTextNode('이번 '+n+'컷 예상 비용 '),h('b',{text:won(est)}),document.createTextNode(' ('+usd(est)+')')),
     h('div',{class:'note',text:(prov==='openai'?TIERS.openai.model+' · ':tier().model+' · ')+'참고 사진 전송비 포함 추정치예요. 실패해서 다시 그리면 그만큼 더 들어요. 1달러='+KRW.toLocaleString('ko-KR')+'원 기준.'}),
     spent?h('div',{class:'note',text:'지금까지 이 창에서 쓴 그림 비용(추정): '+usd(spent)+' ('+won(spent)+')'}):null].filter(Boolean))}
 $('prov').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;[...$('prov').children].forEach(c=>c.setAttribute('aria-pressed',c===b));prov=b.dataset.p;const g=prov==='google';$('gkeyLabel').textContent=g?'Google Gemini API 키':'OpenAI API 키';$('gkey').placeholder=g?'AIza...':'sk-...';$('gkey').value=KS.img(prov);$('gkeyWarn').replaceChildren();drawState()});
@@ -1497,7 +1506,9 @@ function keyDot(){const ok=!!$('key').value.trim();$('setDot').classList.toggle(
 $('setBtn').addEventListener('click',()=>setKeyOpen(!_ksDone));
 $('keyClose').addEventListener('click',()=>{setKeyOpen(false);$('setBtn').focus()});
 ['key','gkey'].forEach(id=>$(id).addEventListener('input',keyDot));
-if(LOCAL){$('setBtn').hidden=false;keyDot();setKeyOpen(!$('key').value.trim())}
+if(LOCAL){$('setBtn').hidden=false;keyDot();
+  const wc=h('div',{class:'card welcome',id:'welcome'},h('b',{text:'👋 처음이세요? AI 키를 넣으면 바로 시작해요'}),h('p',{class:'note',style:'margin:4px 0 12px',text:'글을 쓰는 AI(Anthropic) 키와 그림을 그리는 AI(OpenAI 또는 Google) 키가 필요해요. 키 발급 링크와 남은 충전 금액 보기도 설정 안에 있어요.'}),h('button',{class:'btn',text:'⚙️ 설정에서 키 넣기',onclick:()=>setKeyOpen(true)}));
+  $('vDiary').prepend(wc);const upd=()=>{wc.hidden=!!$('key').value.trim()};upd();['key','gkey'].forEach(id=>$(id).addEventListener('input',upd));document.addEventListener('keys-closed',upd)}
 
 /* 인물 크게 보기 + 행동 시키기 */
 const POSE_IDEAS=['손 흔들며 인사하기','깜짝 놀라기','배꼽 잡고 웃기','화가 나서 씩씩대기','커피 마시며 멍때리기','헐레벌떡 뛰어가기','이불 속에서 꿀잠','엄지 척 하기'];
@@ -1546,14 +1557,22 @@ function openPerson(p0){const old=document.querySelector('.pv');if(old)old.remov
   const pop=(title,...body)=>{const prev=document.activeElement;const x=h('div',{class:'pvx',role:'dialog','aria-modal':'true','aria-label':title,onclick:e=>{if(e.target===x)close()}});const close=()=>{x.remove();if(prev&&prev.focus)prev.focus()};x._close=close;
     x.append(h('div',{class:'pvx-in'},h('div',{class:'pvx-top'},h('b',{text:title}),h('button',{class:'mini pvx-close',text:'닫기',onclick:close})),...body));wrap.append(x);x.querySelector('.pvx-close').focus();return x};
   /* 크게 보기 */
-  const openView=(type,w,art,v0)=>{let v=v0,arm=null;const big=h('img',{class:'pvx-img'});const cap=h('p',{class:'note',style:'margin:8px 0 0;text-align:center'});const tools=h('div',{class:'chips pvx-tools'});
-    const x=pop(`${label(type,w)} · ${artName(art)}`,big,cap,tools);
+  const openView=(type,w,art,v0)=>{let v=v0,arm=null,want=null;const big=h('img',{class:'pvx-img'});const strip=h('div',{class:'pvs',role:'group','aria-label':'화풍 바꿔 보기'});const cap=h('p',{class:'note',style:'margin:8px 0 0;text-align:center'});const tools=h('div',{class:'chips pvx-tools'});
+    const x=pop(`${label(type,w)} · ${artName(art)}`,big,cap,strip,tools);
+    const haveArts=()=>ART.filter(a=>cell(type,w,a.id).length).map(a=>a.id);
+    const goArt=d=>{const L=haveArts();if(L.length<2)return;art=L[(L.indexOf(art)+d+L.length)%L.length];v=0;want=null;arm=null;show()};
+    x.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();goArt(1)}else if(e.key==='ArrowLeft'){e.preventDefault();goArt(-1)}});
+    let sx0=null;big.addEventListener('pointerdown',e=>{sx0=e.clientX});big.addEventListener('pointerup',e=>{if(sx0!==null&&Math.abs(e.clientX-sx0)>50)goArt(e.clientX<sx0?1:-1);sx0=null});
+    const drawStripV=()=>{strip.replaceChildren(...ART.map(a=>{const L=cell(type,w,a.id),pd=pending(type,w,a.id);const th=L.length?L[0].img:null;
+      return h('button',{class:'pvs-c'+(a.id===art&&!want?' on':'')+(a.id===want?' want':'')+(th?'':' empty'),'aria-pressed':String(a.id===art&&!want),title:th?a.name+' 보기':pd?a.name+' 그리는 중':a.name+'(으)로 그리기',
+        onclick:()=>{arm=null;if(th){art=a.id;v=0;want=null}else if(!pd&&!run)want=want===a.id?null:a.id;show()}},th?h('img',{src:burl(th),alt:''}):h('i',{text:pd?'…':'+'}),h('span',{text:a.name}))}))};
     const btn=(t,f,warn)=>h('button',{class:'mini'+(warn?' warn':''),text:t,onclick:f});
     const armB=(k,t1,t2,f)=>btn(arm===k?t2:t1,()=>{if(arm!==k){arm=k;show();return}arm=null;f()},arm===k);
     const after=()=>{x._close();drawBoard()};
-    const show=()=>{const list=cell(type,w,art);if(!list.length){after();return}v=Math.min(v,list.length-1);const it=list[v];big.src=burl(it.img);big.alt=label(type,w)+' · '+artName(art);
+    const show=()=>{const list=cell(type,w,art);if(!list.length){after();return}v=Math.min(v,list.length-1);const it=list[v];drawStripV();x.querySelector('.pvx-top b').textContent=`${label(type,w)} · ${artName(art)}`;big.src=burl(it.img);big.alt=label(type,w)+' · '+artName(art);
       cap.textContent=(type==='base'&&art===cur()?'★ 이 사람의 기준 그림 (웹툰을 그릴 때 이 모습을 따라요)':'')+(list.length>1?`${v+1} / ${list.length}장`:'');
       const nm=`harutoon_${art}_${stamp()}.png`;const k=[];
+      if(want){const wa=want;k.push(h('button',{class:'btn pvs-go',text:`🎨 ${artName(wa)}(으)로 그리기 · ${won(COST())}`,onclick:()=>{want=null;x._close();runJobs([{type,w,art:wa}])}}),btn('취소',()=>{want=null;show()}));tools.replaceChildren(...k);return}
       if(list.length>1)k.push(btn('‹ 이전',()=>{arm=null;v=(v-1+list.length)%list.length;show()}),btn('다음 ›',()=>{arm=null;v=(v+1)%list.length;show()}));
       k.push(btn('저장',()=>download(it.img,nm)));
       if(navigator.canShare)k.push(btn('공유',async()=>{const f=new File([it.img],nm,{type:it.img.type||'image/png'});try{if(navigator.canShare({files:[f]}))await navigator.share({files:[f],text:`${p.name} #하루툰`});else download(it.img,nm)}catch(e){}}));
