@@ -183,6 +183,8 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .ed-tools{margin-top:12px}.ed-sel{border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:10px}.ed-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px}.ed-row .f,.ed-fonts .f{margin:6px 0 0}
 .ed-ta{width:100%;box-sizing:border-box;margin-top:6px;font-size:16px;min-height:64px}.mini.danger{color:#c62828}.ed-hint{margin:2px 0 8px}
 .ed-fonts{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:4px}.chip.small{padding:4px 10px;font-size:13px}.chip.ghost{background:transparent;border:1px dashed var(--line)}
+.bx-seltools{position:sticky;top:58px;z-index:2;display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:8px 10px;margin:0 0 10px}.bx-seltools .bx-steptxt{flex:1 1 180px;font-weight:700;font-size:14px}.bx-seltools .btn{width:auto;margin:0;padding:9px 16px}
+.bx-guess{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:var(--bg);border-radius:14px;padding:10px 12px;margin:0 0 10px}.bx-guess .btn{width:auto;margin:0}.bx-th span.gs{background:#e0a030;color:#1C1B22;font-weight:700}
 .avbtn{padding:0;border:0;background:none;cursor:zoom-in;flex:none;border-radius:12px}.pv{position:fixed;inset:0;z-index:50;background:var(--bg);overflow-y:auto;overscroll-behavior:contain}.pv-in{max-width:720px;margin:0 auto;padding:14px 16px 40px}.pv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:var(--bg);padding:6px 0 10px;z-index:1}.pv-big{width:100%;border-radius:16px;background:var(--soft);display:block}
 .pv-in{max-width:1120px}.pv-body{display:grid;gap:14px}.pv-left{position:sticky;top:50px;z-index:1;background:var(--bg);padding-bottom:8px;align-self:start}.pv-stage{border-radius:16px;background:var(--soft);overflow:hidden}.pv-stage .pv-big{height:28vh;object-fit:contain;border-radius:0}
 .pv-strip{display:flex;gap:8px;overflow-x:auto;padding:8px 2px 4px;scrollbar-width:thin}.pv-strip button{flex:none;width:54px;height:54px;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--soft);cursor:pointer;outline:1.5px solid var(--line);outline-offset:-1.5px}.pv-strip img{width:100%;height:100%;object-fit:cover;display:block}.pv-strip button[aria-current=true]{outline:3px solid var(--ink);outline-offset:1px}
@@ -944,16 +946,19 @@ function openBatch(){if(document.querySelector('.bx'))return;const tk=dayKey(new
     wrap.remove();document.body.style.overflow='';B.photos.forEach(p=>{try{URL.revokeObjectURL(p.url)}catch(x){}});renderDiary()};
   const dates=()=>[...new Set(B.photos.filter(p=>p.date).map(p=>p.date))].sort();
   const undated=()=>B.photos.filter(p=>!p.date);
+  const sortP=()=>B.photos.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.time.localeCompare(b.time)||a.id-b.id);
+  const guessOf=f=>{const m=/(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])/.exec(f.name||'');if(m){const k=`${m[1]}-${m[2]}-${m[3]}`;if(k<=tk)return k}const lm=f.lastModified;if(lm&&Date.now()-lm>2*864e5){const k=dayKey(new Date(lm));if(k<=tk&&k>='2000')return k}return null};
+  const md=k=>`${+k.slice(5,7)}/${+k.slice(8,10)}`;
   const COSTDAY=()=>perPanel(1)+perPanel(2)*5;
-  const thumbs=(list,selectable)=>h('div',{class:'bx-thumbs'},...list.map(p=>{const on=B.sel.has(p.id);return h('button',{class:'bx-th'+(on?' on':''),'aria-pressed':String(on),'aria-label':(p.date?dayLabel(p.date):'날짜 모름')+' 사진'+(p.time?' '+p.time:''),onclick:()=>{if(!selectable)return;on?B.sel.delete(p.id):B.sel.add(p.id);arm=null;draw()}},h('img',{src:p.url,alt:''}),p.time?h('span',{text:p.time}):'')}));
+  const thumbs=(list,selectable)=>h('div',{class:'bx-thumbs'},...list.map(p=>{const on=B.sel.has(p.id);return h('button',{class:'bx-th'+(on?' on':''),'aria-pressed':String(on),'aria-label':(p.date?dayLabel(p.date):'날짜 모름')+' 사진'+(p.time?' '+p.time:''),onclick:()=>{if(!selectable)return;on?B.sel.delete(p.id):B.sel.add(p.id);arm=null;draw()}},h('img',{src:p.url,alt:''}),p.time?h('span',{text:p.time}):!p.date&&p.guess?h('span',{class:'gs',text:md(p.guess)+'?'}):p.guessed?h('span',{class:'gs',text:'짐작'}):'')}));
   /* 1단계: 사진 고르고 날짜별로 묶기 */
   const pick=h('input',{type:'file',accept:'image/*,.heic,.heif',multiple:'',hidden:'',id:'bxFiles'});
-  pick.addEventListener('change',async e=>{const fs=[...e.target.files].filter(isImg);e.target.value='';if(!fs.length)return;const room=Math.max(0,80-B.photos.length);const use=fs.slice(0,room);let i=0,bad=0;
-    for(const f of use){i++;bar.querySelector('.bx-msg').textContent=`사진 읽는 중… ${i} / ${use.length}`;const ex=await exifDate(f);try{const s=await shrink(f);const date=ex&&ex.key<=tk?ex.key:null;B.photos.push({id:nid++,blob:s.blob,url:s.url,date,time:date?ex.time:'',orig:date})}catch(x){bad++}}
-    B.photos.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.time.localeCompare(b.time));B.note=(bad?`${bad}장은 열지 못했어요. `:'')+(fs.length>use.length?`한 번에 80장까지만 받아요. ${fs.length-use.length}장은 뺐어요.`:'');draw()});
-  const setDate=key=>{B.photos.forEach(p=>{if(B.sel.has(p.id)){p.date=key;p.time=p.time||''}});B.sel.clear();B.photos.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.time.localeCompare(b.time));pop&&pop.remove();pop=null;draw()};
+  pick.addEventListener('change',async e=>{const fs=[...e.target.files].filter(isImg).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));e.target.value='';if(!fs.length)return;const room=Math.max(0,80-B.photos.length);const use=fs.slice(0,room);let i=0,bad=0;
+    for(const f of use){i++;bar.querySelector('.bx-msg').textContent=`사진 읽는 중… ${i} / ${use.length}`;const ex=await exifDate(f);try{const s=await shrink(f);const date=ex&&ex.key<=tk?ex.key:null;B.photos.push({id:nid++,blob:s.blob,url:s.url,date,time:date?ex.time:'',orig:date,guess:date?null:guessOf(f)})}catch(x){bad++}}
+    sortP();B.note=(bad?`${bad}장은 열지 못했어요. `:'')+(fs.length>use.length?`한 번에 80장까지만 받아요. ${fs.length-use.length}장은 뺐어요.`:'');draw()});
+  const setDate=key=>{B.photos.forEach(p=>{if(B.sel.has(p.id)){p.date=key;p.time=p.time||''}});B.sel.clear();sortP();pop&&pop.remove();pop=null;draw()};
   let pop=null;const datePop=()=>{const box=h('div');pop=h('div',{class:'pvx',onclick:e=>{if(e.target===pop){pop.remove();pop=null}}},h('div',{class:'pvx-in'},h('div',{class:'pvx-top'},h('b',{text:`사진 ${B.sel.size}장 날짜 정하기`}),h('button',{class:'mini',text:'닫기',onclick:()=>{pop.remove();pop=null}})),
-      dates().length?h('div',{},h('p',{class:'note',style:'margin:0 0 6px',text:'이미 있는 날짜에 넣기'}),h('div',{class:'chips'},...dates().map(d=>h('button',{class:'chip',text:dayLabel(d),onclick:()=>setDate(d)})))):'',h('p',{class:'note',style:'margin:12px 0 6px',text:'달력에서 고르기'}),box));miniCal(box,null,setDate);wrap.append(pop)};
+      dates().length?h('div',{},h('p',{class:'note',style:'margin:0 0 6px',text:'이미 있는 날짜에 넣기'}),h('div',{class:'chips'},...dates().map(d=>h('button',{class:'chip',text:dayLabel(d),onclick:()=>setDate(d)})))):'',h('p',{class:'note',style:'margin:12px 0 6px',text:'달력에서 고르기'}),box));const s0=[...B.sel].map(id=>B.photos.find(p=>p.id===id)).find(p=>p&&(p.date||p.guess));miniCal(box,(s0&&(s0.date||s0.guess))||dates()[0]||null,setDate);wrap.append(pop)};
   /* 2단계: 초안 쓰기 */
   const draftDay=async d=>{const D=B.days[d];D.status='draft';draw();const ph=B.photos.filter(p=>p.date===d).slice(0,6);
     const prompt=`아래 사진 ${ph.length}장은 ${dayLabel(d)}에 찍은 사진이에요(찍은 시간 순서: ${ph.map(p=>p.time||'?').join(', ')}). 사진 주인 대신 이 날의 그림일기 초안을 써 주세요.
@@ -998,10 +1003,17 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
     if(B.note)K.push(h('div',{class:'err',style:'margin-bottom:12px',text:B.note}));
     if(B.step===1){K.push(h('p',{class:'lead',style:'margin:0 0 12px',text:'밀린 날의 사진을 한꺼번에 고르면, 찍은 날짜별로 묶어서 AI가 날짜마다 일기 초안을 써요. 확인하고 승인한 날만 웹툰으로 만들어요.'}),
         h('label',{class:'btn ghost bx-pick',for:'bxFiles',text:B.photos.length?'+ 사진 더 고르기':'📷 사진 고르기 (여러 장)'}),pick);
-      const u=undated();if(u.length)K.push(h('section',{class:'bx-day undated'},h('div',{class:'bx-head'},h('b',{text:`날짜 모르는 사진 ${u.length}장`})),
-        h('p',{class:'note',style:'margin:2px 0 10px',text:'카톡·문자로 받은 사진이나 캡처는 찍은 날짜가 지워져 있어요. 사진을 눌러 고른 뒤 아래 "날짜 정하기"로 날짜를 정해 주세요. 날짜를 정하지 않은 사진은 일기에 쓰지 않아요.'}),thumbs(u,true)));
-      dates().forEach(d=>{const L=B.photos.filter(p=>p.date===d);const had=DIARY.some(e=>e.date===d);K.push(h('section',{class:'bx-day'},h('div',{class:'bx-head'},h('b',{text:dayLabel(d)}),h('span',{class:'note',text:`사진 ${L.length}장`+(L.length>6?' · AI는 6장까지 봐요':'')+(had?' · 이미 일기 있음(하나 더 생겨요)':'')})),thumbs(L,true)))});
-      if(B.photos.length)K.push(h('p',{class:'note',style:'margin:8px 0 0',text:'사진을 누르면 골라져요. 고른 사진은 다른 날짜로 옮기거나 뺄 수 있어요.'}))}
+      const u=undated();if(u.length){const selU=u.filter(p=>B.sel.has(p.id)).length,gs=u.filter(p=>p.guess);
+        K.push(h('section',{class:'bx-day undated'},h('div',{class:'bx-head'},h('b',{text:`날짜 모르는 사진 ${u.length}장`})),
+          h('p',{class:'note',style:'margin:2px 0 10px',text:'카톡·문자로 받은 사진이나 캡처는 찍은 날짜가 지워져 있어요. 날짜를 정하지 않은 사진은 일기에 쓰지 않아요.'}),
+          gs.length?h('div',{class:'bx-guess'},h('div',{},h('b',{text:`💡 ${gs.length}장은 파일 이름이나 저장된 날짜로 날짜를 짐작했어요`}),h('p',{class:'note',style:'margin:2px 0 0',text:'사진에 "7/25?"처럼 표시돼 있어요. 받은 날이나 내려받은 날일 수도 있어서 틀릴 수 있어요. 넣은 뒤 날짜별로 한 번 확인해 주세요.'})),
+            h('button',{class:'btn ghost',text:`짐작한 날짜로 ${gs.length}장 한 번에 넣기`,onclick:()=>{gs.forEach(p=>{p.date=p.guess;p.guessed=true;B.sel.delete(p.id)});sortP();draw()}})):'',
+          h('div',{class:'bx-seltools'},h('span',{class:'bx-steptxt',text:selU?`${selU}장 골랐어요`:'① 같은 날 찍은 사진을 눌러 고르고 ② 날짜를 정해요'}),
+            h('button',{class:'mini',text:selU===u.length?'모두 해제':'모두 고르기',onclick:()=>{if(selU===u.length)u.forEach(p=>B.sel.delete(p.id));else u.forEach(p=>B.sel.add(p.id));draw()}}),
+            h('button',{class:'btn bx-setdate',...(selU?{}:{disabled:''}),text:selU?`📅 ${selU}장 날짜 정하기`:'📅 날짜 정하기',onclick:datePop})),
+          thumbs(u,true)))}
+      dates().forEach(d=>{const L=B.photos.filter(p=>p.date===d);const had=DIARY.some(e=>e.date===d);const gN=L.filter(p=>p.guessed).length;K.push(h('section',{class:'bx-day'},h('div',{class:'bx-head'},h('b',{text:dayLabel(d)}),h('span',{class:'note',text:`사진 ${L.length}장`+(L.length>6?' · AI는 6장까지 봐요':'')+(gN?` · 짐작한 날짜 ${gN}장`:'')+(had?' · 이미 일기 있음(하나 더 생겨요)':'')})),thumbs(L,true)))});
+      if(B.photos.length)K.push(h('p',{class:'note',style:'margin:8px 0 0',text:'날짜가 틀린 사진은 눌러서 고른 뒤 아래 "날짜 정하기"로 옮기거나 "빼기"로 뺄 수 있어요.'}))}
     if(B.step>=2&&B.step<=3){K.push(h('p',{class:'lead',style:'margin:0 0 12px',text:B.step===2?'AI가 날짜마다 일기 초안을 쓰고 있어요. 글만 쓰는 단계라 그림 비용은 아직 들지 않아요.':'AI가 쓴 초안이에요. 틀린 곳만 고치고, 만들 날은 [승인]을 켜 두세요.'}));
       if(B.step===3)K.push(h('div',{class:'bx-mode'},h('b',{text:'사진이 있는 컷은'}),h('div',{class:'chips'},...[['draw','모두 그림으로'],['keep','사진 그대로 두기']].map(([v,t])=>h('button',{class:'chip','aria-pressed':String(B.mode===v),text:t,onclick:()=>{B.mode=v;arm=null;draw()}}))),
         h('p',{class:'note',style:'margin:4px 0 0',text:B.mode==='keep'?'사진이 맞는 컷은 사진 위에 말풍선만 얹고, 사진 없는 장면만 그려요. 그림 비용이 줄어요. 사진 그대로 쓴 컷은 일기장에 남아요.':'모든 컷을 웹툰 그림으로 그려요. 원본 사진은 다 그린 뒤 지워요.'})));
@@ -1019,7 +1031,6 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
   const stepsEl=h('div',{class:'bx-steps'});
   const wrap=h('div',{class:'pv bx',role:'dialog','aria-modal':'true','aria-label':'사진으로 밀린 일기 쓰기'},h('div',{class:'pv-in'},head,stepsEl,body),bar);
   document.body.append(wrap);document.body.style.overflow='hidden';draw()}
-
 $('bxOpen').addEventListener('click',openBatch);
 /* 백업 (일기장 + 인물 사전을 파일 하나로) */
 const dataURL=async b=>b instanceof Blob?'data:'+(b.type||'application/octet-stream')+';base64,'+await b64(b):null;
