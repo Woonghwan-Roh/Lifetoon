@@ -1344,7 +1344,8 @@ const cutRule=()=>cutN?`규칙: 컷은 정확히 ${cutN}개(사용자가 고름)
 /* 대본·그림에 인물 사전 쓰기 */
 function peopleCtx(){const P=PEOPLE;if(!P.length)return '';return `등장인물 사전(사용자가 미리 만든 캐릭터): ${P.map(p=>p.name+(p.look?' — '+p.look:'')).join(' / ')}\n이 사람들이 이야기에 나오면 characters의 name은 사전 이름 그대로, look은 사전 생김새 그대로 쓸 것('나'는 글쓴이 본인). 사전에 없는 사람은 이야기에 맞게 정해도 됨. 각 컷의 cast에는 그 컷에 보이는 인물의 name을 적을 것.\n`}
 function pastCtx(){const L=DIARY.filter(e=>e.id!==st.entryId).slice(0,5);if(!L.length)return '';return `지난 기록(최근순, 참고용): ${L.map(e=>`${e.date} "${e.title}"${e.logline?' — '+e.logline:''}`).join(' / ')}\n오늘 이야기가 지난 기록의 다음 이야기라면 logline에 자연스럽게 이어짐을 드러내도 됨(예: 2탄). 억지로 연결하지 말 것.\n`}
-const nameIn=(n,list)=>list.some(x=>x&&(x===n||x.replace(/\s/g,'')===n.replace(/\s/g,'')));
+const nmKeys=v=>{const t=String(v||'').replace(/\s/g,'');const m=/^([^()（）]*)[(（]([^()（）]*)[)）]/.exec(t);return {full:t,base:m?m[1]:t,inner:m?m[2]:''}};
+const nameIn=(n,list)=>{const a=nmKeys(n);if(!a.full)return false;return list.some(x=>{if(!x)return false;const b=nmKeys(x);return b.full===a.full||(a.base&&b.base===a.base)||(a.inner&&b.base===a.inner&&b.base.length>=2)||(b.inner&&a.base===b.inner&&a.base.length>=2)})};
 function peopleFor(p,s){if(!PEOPLE.length)return [];let ns=[...arr(p.cast),...arr(p.lines).map(l=>l.who)].map(str).filter(Boolean);if(!ns.length)ns=arr(s.characters).map(c=>c.name);
   return PEOPLE.filter(x=>x.ref instanceof Blob&&nameIn(x.name,ns)).slice(0,3)}
 function renderFound(){const el=$('found');if(!el)return;const t=$('story').value;const hit=PEOPLE.filter(p=>p.name==='나'?true:t.includes(p.name));
@@ -1517,7 +1518,8 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
       const dup=arr(sc.characters).filter(c=>c.name===b);if(dup.length>1)sc.characters=sc.characters.filter((c,i,A)=>A.findIndex(x=>x.name===c.name)===i);
       arr(sc.panels).forEach(p=>{p.cast=arr(p.cast).map(n=>n===a?b:n);arr(p.lines).forEach(l=>{if(l.who===a)l.who=b})})})};
   const castAll=()=>{const m=new Map();scDays().forEach(d=>arr(B.days[d].sc.characters).forEach(c=>{if(!c||!c.name)return;if(!m.has(c.name))m.set(c.name,{name:c.name,look:c.look||'',days:[]});const x=m.get(c.name);if(!x.days.includes(d))x.days.push(d)}));return [...m.values()]};
-  const personOf=n=>PEOPLE.find(p=>p.name===n);
+  const personOf=n=>PEOPLE.find(p=>p.name===n)||PEOPLE.find(p=>nameIn(p.name,[n]));
+  const autoMap=()=>{scDays().forEach(d=>arr(B.days[d].sc.characters).slice().forEach(c=>{const P=c&&c.name&&PEOPLE.find(p=>p.name!==c.name&&nameIn(p.name,[c.name]));if(P&&!PEOPLE.some(p=>p.name===c.name))renameAll(c.name,P.name)}))};
   const drawPersonRef=async c=>{if(!canDraw()){B.note='그림 AI 키가 필요해요. 설정에서 넣어 주세요.';try{setKeyOpen(true)}catch(x){}draw();return}
     let photo=null;for(const d of c.days){const sc=B.days[d].sc,ph=dayPh(d);const pn=arr(sc.panels).find(p=>p.photo>0&&arr(p.cast).includes(c.name));if(pn&&ph[pn.photo-1]){photo=ph[pn.photo-1].blob;break}}
     c.busy=true;draw();const art=B.art||'webtoon';
@@ -1582,7 +1584,7 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
         if(D.status==='ready'){const ti=h('input',{type:'text',value:D.title,'aria-label':dayLabel(d)+' 제목'});ti.addEventListener('input',()=>D.title=ti.value);const ta=h('textarea',{class:'story','aria-label':dayLabel(d)+' 일기 내용'});ta.value=D.story;ta.addEventListener('input',()=>D.story=ta.value);
           if(D.places)card.append(h('p',{class:'bx-places',text:'📍 '+D.places}));card.append(h('label',{class:'f',text:'제목'}),ti,h('label',{class:'f',text:'일기'}),ta);if(D.unsure)card.append(h('p',{class:'note bx-unsure',text:'확인해 주세요: '+D.unsure}));card.append(h('label',{class:'f',text:'오늘의 기분'}),h('div',{class:'chips moods'},...MOODS.map(([id,em,nm])=>h('button',{class:'chip mood','aria-pressed':String(D.mood===id),'aria-label':dayLabel(d)+' 기분 '+nm,onclick:ev=>{D.mood=D.mood===id?null:id;ev.currentTarget.parentNode.querySelectorAll('.mood').forEach((b,k)=>b.setAttribute('aria-pressed',String(MOODS[k][0]===D.mood)))}},h('span',{class:'em',text:em}),h('small',{text:nm})))))}
         if(D.status==='err')card.append(/^아직/.test(D.err||'')?h('p',{class:'note',style:'margin:8px 0',text:'아직 이 날의 초안을 안 썼어요. 위의 [한 번에 쓰기]나 아래 버튼으로 쓸 수 있어요.'}):h('div',{class:'err',text:D.err||'초안을 못 썼어요.'}),keyBtn(D.err),h('button',{class:'mini',text:/^아직/.test(D.err||'')?'이 날 초안 쓰기':'다시 써 보기',onclick:()=>draftDay(d)}));K.push(card)})}
-    if(B.step===4){const L=dates().filter(d=>B.days[d]&&B.days[d].ok&&B.days[d].status!=='err');
+    if(B.step===4){try{autoMap()}catch(x){}const L=dates().filter(d=>B.days[d]&&B.days[d].ok&&B.days[d].status!=='err');
       if(B.run){const n=L.filter(d=>B.days[d].sstat==='ok').length;K.push(h('div',{class:'pj-wait'},h('div',{class:'spin'}),h('b',{text:`날마다 대본을 쓰고 있어요 (${n} / ${L.length}일)`}),h('p',{class:'note',text:'글만 쓰는 단계라 그림 비용은 들지 않아요. 하루에 20~40초 걸려요.'})))}
       else{K.push(h('p',{class:'lead',style:'margin:0 0 12px',text:'그리기 전에 확인해요. 등장인물이 맞는지, 컷 구성이 마음에 드는지 보고 고쳐 주세요. 여기까지는 그림 비용이 들지 않아요.'}));
         const C=castAll();const dl=h('datalist',{id:'bxPpl'},...PEOPLE.map(p=>h('option',{value:p.name})));const unknown=C.filter(c=>!(personOf(c.name)&&personOf(c.name).ref instanceof Blob));
