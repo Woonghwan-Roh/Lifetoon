@@ -67,6 +67,7 @@ input:focus,textarea:focus,button:focus-visible{outline:3px solid var(--blue);ou
 .pbody{padding:14px 16px}
 .scene{font-size:14px;color:var(--sub);margin-bottom:8px}
 .prompt{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:13px;overflow-wrap:anywhere;margin:8px 0}
+.billbox{margin:16px 0 0;padding:14px;border-radius:14px;background:var(--soft)}.billrow{display:flex;flex-wrap:wrap;gap:8px}.billbox .billa{display:inline-flex;align-items:center;text-decoration:none;background:#fff;color:#1C1B22;border:1.5px solid var(--line);font-weight:700}
 .mini{border:0;border-radius:10px;padding:10px 14px;min-height:44px;font:inherit;font-size:14px;background:var(--soft);color:var(--ink);cursor:pointer}
 .mini.draw{background:var(--blue);color:#fff;font-weight:700}.mini:disabled{opacity:.5;cursor:wait}.mini.file{position:relative;overflow:hidden;display:inline-flex;align-items:center}.mini.file input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .stage{position:relative;width:min(100%,380px);aspect-ratio:9/14;margin:0 auto;border-radius:22px;overflow:hidden;background:#000}
@@ -221,7 +222,8 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
     <p class="keysaved" id="keySaved" aria-live="polite" hidden></p>
     <button class="mini" id="forget" hidden>기억한 키 지우기</button>
     <p class="note" style="margin:6px 0 0" id="gkeyNote">그림을 그릴 때 원본 사진을 참고 이미지로 함께 보내요. 사진이 그림 AI 회사로 전송된다는 점을 알고 써 주세요.</p>
-    <p class="note" style="margin:6px 0 0">키 발급: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · 사용 한도 설정: <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener">OpenAI 한도</a></p>
+    <div class="billbox"><b>💳 남은 충전 금액 보기</b><p class="note" style="margin:4px 0 8px">각 회사 결제 화면이 새 창으로 열려요. 로그인한 계정에서 남은 금액(Credit balance)을 확인할 수 있어요.</p><div class="billrow"><a class="mini billa" href="https://console.anthropic.com/settings/billing" target="_blank" rel="noopener">글 AI · Anthropic ↗</a><a class="mini billa" href="https://platform.openai.com/settings/organization/billing/overview" target="_blank" rel="noopener">그림 AI · OpenAI ↗</a><a class="mini billa" href="https://console.cloud.google.com/billing" target="_blank" rel="noopener">그림 AI · Google ↗</a></div></div>
+    <p class="note" style="margin:10px 0 0">키 발급: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic</a> · <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener">OpenAI</a> · <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> · 사용 한도 설정: <a href="https://platform.openai.com/settings/organization/limits" target="_blank" rel="noopener">OpenAI 한도</a></p>
   </div>
   <div id="vMake" hidden>
   <button class="mini" id="backHome" style="margin-top:14px">← 일기장으로</button>
