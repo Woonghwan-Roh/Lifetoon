@@ -285,6 +285,7 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .rc-p{border:0;background:none;cursor:pointer;font:inherit;color:var(--ink);padding:0}
 .ps-head{display:flex;gap:16px;align-items:center;margin:4px 0 6px}.ps-face{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--soft);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:30px;flex:0 0 84px}
 .mt-video{width:min(100%,300px);display:block;margin-top:12px;border-radius:16px;background:#000}
+.keyhint{margin:6px 0 0;color:#2f9e5b;font-weight:700}.keyhint.warn{color:#c9822b}#kwsBox input{font-family:ui-monospace,monospace;font-size:14px}
 </style>
 </head>
 <body>
@@ -296,6 +297,8 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
     <p class="note" style="margin:6px 0 10px">키는 새로고침하면 사라져요. 아래 '이 기기에 키 기억하기'를 켜면 이 기기에 남아요. 사용료는 각 키의 계정에 청구돼요.</p>
     <label class="f" for="key" style="margin-top:0">Anthropic API 키 (글·대본용)</label>
     <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
+    <p class="note keyhint" id="keyHint" hidden></p>
+    <div id="kwsBox" hidden><label class="f" for="kws">Anthropic 워크스페이스 ID (개인 키용)</label><input type="text" id="kws" placeholder="wrkspc_..." autocomplete="off" spellcheck="false"><p class="note" style="margin:4px 0 0">sk-ant-usr 로 시작하는 개인 키는 이 값이 함께 있어야 해요. Anthropic 콘솔 → API 키 → 키를 누르면 오른쪽에 나오는 "워크스페이스 ID"(wrkspc_…)를 복사해 넣어 주세요.</p></div>
     <label class="f">그림 AI (자동 그림용 · 선택)</label>
     <div class="chips" id="prov"><button class="chip" aria-pressed="true" data-p="openai">OpenAI</button><button class="chip" aria-pressed="false" data-p="google">Google Gemini</button></div>
     <label class="f" for="gkey" id="gkeyLabel">OpenAI API 키</label>
@@ -500,9 +503,9 @@ const b64=blob=>new Promise((r,j)=>{const fr=new FileReader();fr.onload=()=>r(St
 const aiReady=()=>LOCAL?true:!!sample;
 async function askAI(prompt,images,tier){
   if(!LOCAL){const r=await sample(prompt,{images,modelTier:tier||'default'});return r&&r.text}
-  const key=$('key').value.replace(/\s+/g,'');if(!key)throw {code:'nokey'};if(/^AIza/.test(key))throw {code:'badkey',why:'Google 키(AIza...)를 넣은 것 같아요. Anthropic 키는 보통 sk-ant- 로 시작해요.'};
+  const key=$('key').value.replace(/\s+/g,'');if(!key)throw {code:'nokey'};const ws=($('kws')&&$('kws').value||'').trim();const personal=/^sk-ant-(usr|svc)-/.test(key);if(personal&&!/^wrkspc_/.test(ws))throw {code:'needws'};if(/^AIza/.test(key))throw {code:'badkey',why:'Google 키(AIza...)를 넣은 것 같아요. Anthropic 키는 보통 sk-ant- 로 시작해요.'};
   const content=[];for(const b of images)content.push({type:'image',source:{type:'base64',media_type:b.type||'image/jpeg',data:await b64(b)}});content.push({type:'text',text:prompt});
-  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content}]})});
+  const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:Object.assign({'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},personal?{'anthropic-workspace-id':ws}:{}),body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:8000,messages:[{role:'user',content}]})});
   if(!res.ok){let em='';try{const ej=await res.json();em=((ej.error&&ej.error.type)||'')+(ej.error&&ej.error.message?': '+ej.error.message:'')}catch(x){}throw {code:'http',status:res.status,em,klen:key.length,kpre:key.slice(0,10)}}const j=await res.json();return (j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('')}
 const stopDict=()=>{if(!dict)return;try{Promise.resolve(dict.stop()).catch(()=>{})}catch(e){}};
 use('dictation').then(d=>{if(!d)return;dict=d;try{d.onPartial(({text})=>{if(activeTa)activeTa.dataset.partial=text||''});d.onFinal(({text})=>{if(activeTa&&text){activeTa.value=(activeTa.value+' '+text).trim();}});d.onState(({state})=>{document.querySelectorAll('.mic').forEach(m=>m.classList.toggle('live',state==='listening'&&m._ta===activeTa))});document.querySelectorAll('.mic').forEach(m=>m.hidden=false)}catch(e){dict=null}});
@@ -510,7 +513,7 @@ use('dictation').then(d=>{if(!d)return;dict=d;try{d.onPartial(({text})=>{if(acti
 const names=['오늘 이야기','이야기 들려주기','웹툰 대본','움직이는 미리보기'];
 function go(n){if(rec){try{rec.stop()}catch(e){}}['s1','s2','s3','s4'].forEach((s,i)=>$(s).hidden=i!==n-1);[...$('steps').children].forEach((d,i)=>d.classList.toggle('on',i<n));$('stepname').textContent=n+' / 4 · '+names[n-1];window.scrollTo({top:0,behavior:'smooth'});if(n!==4)clearTimeout(timer);if(n!==2)stopDict()}
 function busy(where,msg){where.replaceChildren(h('div',{class:'wait'},h('div',{class:'dot'}),h('div',{text:msg})))}
-function fail(where,e){if(LOCAL&&e&&(e.code==='nokey'||e.code==='badkey'||(e.code==='http'&&e.status===401))&&!document.querySelector('.ks-ov'))setKeyOpen(true);if(e&&(e.code==='nokey'||e.code==='badkey'||e.code==='http'||e instanceof TypeError)){const m=e.code==='nokey'?'오른쪽 위 "설정"에서 Anthropic API 키를 먼저 넣어 주세요.':e.code==='badkey'?'Anthropic 키 모양이 달라요. '+e.why:e.code==='http'?(e.status===401?(/^sk-ant-/.test(e.kpre||'')?`Anthropic이 이 키를 거절했어요(인증 실패). 콘솔에서 키가 삭제·비활성화됐거나, 복사할 때 잘렸을 수 있어요. 새 키를 만들어 넣어 주세요. [넣은 키: ${e.kpre}… · ${e.klen}자]`:`Anthropic이 이 키를 거절했어요. 넣은 키가 sk-ant- 로 시작하지 않아요(${e.kpre}…). OpenAI 키를 글 AI 칸에 넣었을 수 있어요. console.anthropic.com에서 만든 키를 넣어 주세요.`):e.status===400&&/credit|balance/i.test(e.em||'')?'Anthropic 충전 금액이 부족해요. 설정의 [남은 충전 금액 보기]에서 확인해 주세요.':e.status===403?'이 키로는 이 기능을 쓸 권한이 없어요('+(e.em||'403')+').':e.status===404?'AI 모델을 찾지 못했어요('+(e.em||'404')+').':e.status===429?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 서버 오류('+e.status+(e.em?' · '+e.em:'')+')가 났어요. 잠시 뒤 다시 시도해 주세요.'):'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';where.replaceChildren(h('div',{class:'err',text:m}));return}const m=e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요. 다시 누르면 허용 창이 떠요.':e&&e.code==='rate_limited'?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 답변을 읽지 못했어요. 한 번 더 눌러 주세요.';where.replaceChildren(h('div',{class:'err',text:m}))}
+function fail(where,e){if(LOCAL&&e&&(e.code==='nokey'||e.code==='needws'||e.code==='badkey'||(e.code==='http'&&e.status===401))&&!document.querySelector('.ks-ov'))setKeyOpen(true);if(e&&(e.code==='nokey'||e.code==='needws'||e.code==='badkey'||e.code==='http'||e instanceof TypeError)){const m=e.code==='needws'?'이 키는 개인 키(sk-ant-usr)라서 워크스페이스 ID가 필요해요. 설정의 키 칸 바로 아래 "워크스페이스 ID"에 wrkspc_… 값을 넣어 주세요.':e.code==='nokey'?'오른쪽 위 "설정"에서 Anthropic API 키를 먼저 넣어 주세요.':e.code==='badkey'?'Anthropic 키 모양이 달라요. '+e.why:e.code==='http'?(e.status===401?(/^sk-ant-/.test(e.kpre||'')?`Anthropic이 이 키를 거절했어요(인증 실패). 콘솔에서 키가 삭제·비활성화됐거나, 복사할 때 잘렸을 수 있어요. 새 키를 만들어 넣어 주세요. [넣은 키: ${e.kpre}… · ${e.klen}자]`:`Anthropic이 이 키를 거절했어요. 넣은 키가 sk-ant- 로 시작하지 않아요(${e.kpre}…). OpenAI 키를 글 AI 칸에 넣었을 수 있어요. console.anthropic.com에서 만든 키를 넣어 주세요.`):e.status===400&&/workspace/i.test(e.em||'')?'워크스페이스 ID가 맞지 않아요. Anthropic 콘솔에서 이 키를 눌러 나오는 워크스페이스 ID(wrkspc_…)를 다시 확인해 주세요. ('+e.em+')':e.status===400&&/credit|balance/i.test(e.em||'')?'Anthropic 충전 금액이 부족해요. 설정의 [남은 충전 금액 보기]에서 확인해 주세요.':e.status===403?'이 키로는 이 기능을 쓸 권한이 없어요('+(e.em||'403')+').':e.status===404?'AI 모델을 찾지 못했어요('+(e.em||'404')+').':e.status===429?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 서버 오류('+e.status+(e.em?' · '+e.em:'')+')가 났어요. 잠시 뒤 다시 시도해 주세요.'):'AI 서버에 연결하지 못했어요. 인터넷 연결을 확인해 주세요.';where.replaceChildren(h('div',{class:'err',text:m}));return}const m=e&&e.code==='not_granted'?'AI 사용이 허용되지 않았어요. 다시 누르면 허용 창이 떠요.':e&&e.code==='rate_limited'?'잠시 사용량이 많아요. 1분 뒤에 다시 시도해 주세요.':'AI 답변을 읽지 못했어요. 한 번 더 눌러 주세요.';where.replaceChildren(h('div',{class:'err',text:m}))}
 function parseJSON(t){t=typeof t==='string'?t:'';const a=t.indexOf('{'),b=t.lastIndexOf('}');if(a<0||b<a)throw {code:'parse'};let o;try{o=JSON.parse(t.slice(a,b+1))}catch(e){throw {code:'parse'}}if(!o||typeof o!=='object'||Array.isArray(o))throw {code:'parse'};return o}
 const str=v=>v==null?'':typeof v==='string'?v:typeof v==='object'?String(v.text||v.question||v.q||''):String(v);
 const arr=v=>Array.isArray(v)?v:[];
@@ -1324,6 +1327,10 @@ function openPersonStory(name){const P=PEOPLE.find(p=>p.name===name);const D=per
     pick.length?h('section',{class:'rc-sec'},h('h3',{text:'📤 모아서 나누기'}),h('p',{class:'note',style:'margin:0 0 10px',text:'그림 비용 없이 만들어요. 가족·친구에게 바로 보낼 수 있어요.'}),
       montageBox(()=>({kicker:'하루툰',title:name==='나'?'나의 하루들':`${name}와(과) 함께한 하루`,sub:`${ymd(first.date)} ~ ${ymd(last.date)}`,items:pick.map(c=>({blob:c.blob,kicker:dayLabel(c.e.date),caption:c.line?'“'+c.line+'”':c.e.title})),outro:`함께한 ${D.E.length}편의 하루`,lines:D.places.slice(0,3).map(p=>'📍 '+p[0]),tag:'#하루툰'}),`하루툰_${name}_모아보기`,'🎬 함께한 장면 모아보기 영상 만들기')):'');
   x.append(h('div',{class:'pv-in'},h('div',{class:'pv-top'},h('b',{style:'font-size:19px',text:'👥 인물별 모아보기'}),h('button',{class:'mini',text:'닫기',onclick:close})),body));document.body.append(x);document.body.style.overflow='hidden'}
+/* 키 칸 아래: 어떤 키인지 바로 보여 주기 */
+function keyHintDraw(){const k=($('key').value||'').replace(/\s+/g,'');const el=$('keyHint'),box=$('kwsBox');if(!el)return;const pre=k.slice(0,11);
+  const per=/^sk-ant-(usr|svc)-/.test(k);box.hidden=!per;el.hidden=!k;el.className='note keyhint'+(k&&!/^sk-ant-/.test(k)?' warn':'');
+  el.textContent=!k?'':per?`✓ Anthropic 개인 키 (${pre}…) · 아래에 워크스페이스 ID를 함께 넣어 주세요`:/^sk-ant-/.test(k)?`✓ Anthropic 키 (${pre}…)`:/^AIza/.test(k)?`⚠️ Google 키(${pre}…)예요. 여기는 Anthropic 키 칸이에요`:/^sk-/.test(k)?`⚠️ OpenAI 키(${pre}…)처럼 보여요. 여기는 Anthropic 키(sk-ant-…) 칸이에요`:`⚠️ Anthropic 키는 sk-ant- 로 시작해요 (${pre}…)`}
 /* 탭 */
 function showTab(v){['make','diary','proj','people'].forEach(n=>{$('v'+n[0].toUpperCase()+n.slice(1)).hidden=n!==v});[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
   if(v==='diary'){$('dDetail').hidden=true;$('dList').hidden=false;renderDiary()}if(v==='people')renderPeople();if(v==='proj')renderProjects();if(v==='make')renderFound();window.scrollTo({top:0,behavior:'smooth'})}
@@ -1606,6 +1613,9 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
   document.body.append(wrap);document.body.style.overflow='hidden';draw()}
 $('bxOpen').addEventListener('click',openBatch);
 $('albumOpen').addEventListener('click',openAlbum);
+try{const w=localStorage.getItem('harutoon.ws');if(w)$('kws').value=w}catch(e){}
+$('kws').addEventListener('input',()=>{try{localStorage.setItem('harutoon.ws',$('kws').value.trim())}catch(e){}});
+$('key').addEventListener('input',keyHintDraw);keyHintDraw();setTimeout(keyHintDraw,300);
 $('recapOpen').addEventListener('click',openRecap);
 $('albumDef').checked=albumPref();$('keepPh').checked=albumPref();st.keepPhotos=albumPref();
 $('albumDef').addEventListener('change',e=>{setAlbumPref(e.target.checked);$('keepPh').checked=e.target.checked;st.keepPhotos=e.target.checked});
