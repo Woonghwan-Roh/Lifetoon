@@ -286,6 +286,7 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .ps-head{display:flex;gap:16px;align-items:center;margin:4px 0 6px}.ps-face{width:84px;height:84px;border-radius:50%;object-fit:cover;background:var(--soft);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;font-size:30px;flex:0 0 84px}
 .mt-video{width:min(100%,300px);display:block;margin-top:12px;border-radius:16px;background:#000}
 .keyhint{margin:6px 0 0;color:#2f9e5b;font-weight:700}.keyhint.warn{color:#c9822b}#kwsBox input{font-family:ui-monospace,monospace;font-size:14px}
+input.secret{width:100%;font-family:inherit;font-size:16px;line-height:1.5;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;-webkit-text-security:disc;text-security:disc}
 </style>
 </head>
 <body>
@@ -296,13 +297,13 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
     <div class="keyhd"><b style="font-size:18px">설정</b><button class="mini" id="keyClose">닫기</button></div>
     <p class="note" style="margin:6px 0 10px">키는 새로고침하면 사라져요. 아래 '이 기기에 키 기억하기'를 켜면 이 기기에 남아요. 사용료는 각 키의 계정에 청구돼요.</p>
     <label class="f" for="key" style="margin-top:0">Anthropic API 키 (글·대본용)</label>
-    <input type="password" id="key" placeholder="sk-ant-..." autocomplete="off">
+    <input type="text" class="secret" id="key" name="harutoon-anthropic-key" placeholder="sk-ant-..." autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
     <p class="note keyhint" id="keyHint" hidden></p>
     <div id="kwsBox" hidden><label class="f" for="kws">Anthropic 워크스페이스 ID (개인 키용)</label><input type="text" id="kws" placeholder="wrkspc_..." autocomplete="off" spellcheck="false"><p class="note" style="margin:4px 0 0">선택 · 개인 키가 거절될 때만 넣어요. Anthropic 콘솔 → API 키 → 키를 누르면 오른쪽에 나오는 "워크스페이스 ID"(wrkspc_…)를 복사해 넣어 주세요.</p></div>
     <label class="f">그림 AI (자동 그림용 · 선택)</label>
     <div class="chips" id="prov"><button class="chip" aria-pressed="true" data-p="openai">OpenAI</button><button class="chip" aria-pressed="false" data-p="google">Google Gemini</button></div>
     <label class="f" for="gkey" id="gkeyLabel">OpenAI API 키</label>
-    <input type="password" id="gkey" placeholder="sk-..." autocomplete="off">
+    <input type="text" class="secret" id="gkey" name="harutoon-image-key" placeholder="sk-..." autocomplete="off" autocapitalize="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
     <div id="gkeyWarn"></div>
     <label class="remember"><input type="checkbox" id="remember"> 이 기기에 키 기억하기 <span class="note">(나만 쓰는 컴퓨터·휴대폰에서만 켜 주세요)</span></label>
     <p class="keysaved" id="keySaved" aria-live="polite" hidden></p>
