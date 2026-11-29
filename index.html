@@ -252,6 +252,8 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .bx-steps .stp-line{flex:1 1 12px;min-width:10px;max-width:40px;height:2px;background:var(--line);margin:0 2px}.bx-steps .stp-line.fill{background:#2f9e5b}
 .bx-steps .stp-t{background:none!important;padding:0!important;border-radius:0!important;color:inherit!important;font-size:inherit!important}.bx-steps .stp-line{padding:0!important;border-radius:2px!important}.bx-steps span.stp.done{color:var(--ink)}
 @media (max-width:520px){.bx-steps .stp:not(.on) .stp-t{display:none}.bx-steps .stp:not(.on){padding:4px}}
+.bx-sum{margin-top:16px;padding:12px 14px;border-radius:14px;background:var(--soft);font-size:15px}.bx-sum b{font-weight:800}
+.pvx .chips .chip small{display:block;font-size:11px;font-weight:500;opacity:.75}
 </style>
 </head>
 <body>
@@ -1229,7 +1231,7 @@ function miniCal(box,sel,onPick){const now=new Date(),tk=dayKey(now);let M=sel?n
     const nx=h('button',{class:'mini',text:'›','aria-label':'다음 달',onclick:()=>{M=new Date(y,m+1,1);draw()}});if(y>now.getFullYear()||y===now.getFullYear()&&m>=now.getMonth())nx.disabled=true;
     box.replaceChildren(h('div',{class:'calhead'},h('button',{class:'mini',text:'‹','aria-label':'이전 달',onclick:()=>{M=new Date(y,m-1,1);draw()}}),h('b',{text:`${y}년 ${m+1}월`}),nx),h('div',{class:'cal',},...cells))};draw()}
 function openBatch(){if(document.querySelector('.bx'))return;const tk=dayKey(new Date());
-  const B={photos:[],sel:new Set(),days:{},step:1,mode:'draw',run:false,stop:false};let nid=1,arm=null;
+  const B={photos:[],sel:new Set(),days:{},step:1,mode:'draw',run:false,stop:false,cuts:4,tone:'따뜻한 일상툰',art:null};let nid=1,arm=null;
   const body=h('div',{class:'bx-body'});const bar=h('div',{class:'bx-bar'});
   const close=()=>{if(B.run){bar.querySelector('.bx-msg')&&(bar.querySelector('.bx-msg').textContent='만드는 중이에요. 멈추기를 누른 뒤 닫아 주세요.');return}clearTimeout(svT);saveDraft(0);
     wrap.remove();document.body.style.overflow='';B.photos.forEach(p=>{try{URL.revokeObjectURL(p.url)}catch(x){}});renderDiary()};
@@ -1246,7 +1248,7 @@ function openBatch(){if(document.querySelector('.bx'))return;const tk=dayKey(new
   const sortP=()=>B.photos.sort((a,b)=>(a.date||'').localeCompare(b.date||'')||a.time.localeCompare(b.time)||a.id-b.id);
   const guessOf=f=>{const m=/(20\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])/.exec(f.name||'');if(m){const k=`${m[1]}-${m[2]}-${m[3]}`;if(k<=tk)return k}const lm=f.lastModified;if(lm&&Date.now()-lm>2*864e5){const k=dayKey(new Date(lm));if(k<=tk&&k>='2000')return k}return null};
   const md=k=>`${+k.slice(5,7)}/${+k.slice(8,10)}`;
-  const COSTDAY=()=>perPanel(1)+perPanel(2)*5;
+  const COSTDAY=n=>{n=n||B.cuts||8;return perPanel(1)+perPanel(2)*(n-1)};
   const thumbs=(list,selectable)=>h('div',{class:'bx-thumbs'},...list.map(p=>{const on=B.sel.has(p.id);return h('button',{class:'bx-th'+(on?' on':''),'data-id':String(p.id),'aria-pressed':String(on),'aria-label':(p.date?dayLabel(p.date):'날짜 모름')+' 사진'+(p.time?' '+p.time:''),onclick:()=>{if(!selectable||Date.now()-dragEnd<400)return;on?B.sel.delete(p.id):B.sel.add(p.id);arm=null;draw()}},h('img',{src:p.url,alt:''}),p.time?h('span',{text:p.time}):!p.date&&p.guess?h('span',{class:'gs',text:md(p.guess)+'?'}):p.guessed?h('span',{class:'gs',text:'짐작'}):'')}));
   /* 1단계: 사진 고르고 날짜별로 묶기 */
   const pick=h('input',{type:'file',accept:'image/*,.heic,.heif',multiple:'',hidden:'',id:'bxFiles'});
@@ -1289,12 +1291,28 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
   /* 4단계: 웹툰 만들기 */
   const runDay=async(d,setMsg)=>{const D=B.days[d];const ph=B.photos.filter(p=>p.date===d).slice(0,8);
     st.photos=ph.map(p=>({blob:p.blob,url:URL.createObjectURL(p.blob)}));drawStrip();$('story').value=D.story;$('title').value=D.title;setDay(d);st.analysis=null;st.answers=[];st.script=null;st.art={};st.artBlob={};st.ref=null;st.refIdx=-1;
-    const me=PEOPLE.find(p=>p.name==='나');if(me&&me.art)st.artStyle=me.art;
+    const me=PEOPLE.find(p=>p.name==='나');if(me&&me.art)st.artStyle=me.art;if(B.art)st.artStyle=B.art;st.style=B.tone||st.style;
     setMsg('대본 쓰는 중…');const before=st.entryId;const where=h('div');await makeScript(where);if(!st.script||st.entryId===before)throw {msg:where.textContent||'대본을 쓰지 못했어요.'};
     if(D.mood)st.script.mood=D.mood;const P=st.script.panels;if(B.mode==='keep')P.forEach((p,i)=>{const x=photoOf(p);if(x){p.keep=true;st.artBlob[i]=x.blob;st.art[i]=URL.createObjectURL(x.blob)}});
     const todo=P.map((_,i)=>i).filter(i=>!st.artBlob[i]).sort((a,b)=>(photoOf(P[b])?1:0)-(photoOf(P[a])?1:0));drawing=true;
     try{for(let k=0;k<todo.length;k++){setMsg(`컷 그리는 중… ${k+1} / ${todo.length}`);await drawOne(todo[k])}}finally{drawing=false}
     clearTimeout(entrySoon.t);await saveEntry();if(!allE().some(e=>e.id===st.entryId))throw {msg:'일기장에 저장하지 못했어요.'};D.entry=st.entryId};
+  /* 만들기 전 설정: 컷 수 · 분위기 · 그림체 · 그림 품질 */
+  const openSetup=()=>{const L=dates().filter(d=>B.days[d]&&B.days[d].ok&&B.days[d].status==='ready');if(!L.length)return;
+    if(!B.art){const me=PEOPLE.find(p=>p.name==='나');B.art=me&&me.art||st.artStyle||'webtoon'}
+    const box=h('div');const sum=h('div',{class:'bx-sum'});const go=h('button',{class:'btn',style:'margin-top:12px'});
+    const chips=(list,cur,set)=>h('div',{class:'chips'},...list.map(([v,t,sub])=>h('button',{class:'chip','aria-pressed':String(v===cur()),onclick:()=>{set(v);paint()}},document.createTextNode(t),sub?h('small',{text:sub}):'')));
+    const paint=()=>{const n=B.cuts||8,per=COSTDAY(n),tot=per*L.length;
+      box.replaceChildren(
+        h('label',{class:'f',text:'하루에 몇 컷으로 만들까요?'}),chips([[4,'4컷','짧고 굵게'],[6,'6컷','보통'],[8,'8컷','자세히'],[0,'알아서','4~8컷']],()=>B.cuts,v=>B.cuts=v),
+        h('label',{class:'f',text:'이야기 분위기'}),chips([['따뜻한 일상툰','따뜻한 일상툰'],['개그툰','개그툰'],['감성툰','감성툰']],()=>B.tone,v=>B.tone=v),
+        h('label',{class:'f',text:'그림체'}),chips(ART.map(a=>[a.id,a.name]),()=>B.art,v=>B.art=v),
+        h('label',{class:'f',text:'그림 품질'}),chips(TIERS[prov].list.map(t=>[t.id,t.name,'컷당 '+won(t.out+TIERS[prov].ref*2)]),()=>tier().id,v=>{qual=v;try{drawQual();drawCost()}catch(x){}}));
+      sum.replaceChildren(h('b',{text:`${L.length}일 × ${B.cuts?B.cuts+'컷':'최대 8컷'}`}),h('span',{text:` · 그림 비용 ${B.cuts?'약':'최대 약'} ${won(tot).replace('약 ','')}`}),h('p',{class:'note',style:'margin:4px 0 0',text:'날마다 대본을 쓰고 컷을 하나씩 그려요. 하루에 1~3분 걸려요. 도중에 멈출 수 있고, 다 그린 날은 일기장에 바로 저장돼요.'}));
+      go.textContent=`▶ ${L.length}일치 웹툰 만들기 시작`};
+    const x=h('div',{class:'pvx',role:'dialog','aria-modal':'true','aria-label':'웹툰 설정',onclick:e=>{if(e.target===x)x.remove()}},h('div',{class:'pvx-in'},h('div',{class:'pvx-top'},h('b',{text:'🎬 웹툰 설정'}),h('button',{class:'mini',text:'닫기',onclick:()=>x.remove()})),box,sum,go));
+    go.onclick=()=>{cutN=B.cuts||0;try{[...$('cuts').children].forEach(c=>c.setAttribute('aria-pressed',String(+c.dataset.v===cutN)));[...$('styles').children].forEach(c=>c.setAttribute('aria-pressed',String(c.textContent===B.tone)));updateMoreSum()}catch(e){}x.remove();runAll()};
+    paint();wrap.append(x)};
   const runAll=async()=>{const L=dates().filter(d=>B.days[d]&&B.days[d].ok&&B.days[d].status==='ready');if(!L.length)return;
     if(st.script&&!allE().some(e=>e.id===st.entryId)){B.note='만들던 웹툰이 하나 있어요. 그 웹툰을 먼저 마무리하거나 일기장에 저장한 뒤 시작해 주세요.';draw();return}
     if(!canDraw()){B.note='그림 AI 키가 필요해요. 오른쪽 위 "설정"에서 OpenAI(또는 Gemini) 키를 넣어 주세요.';draw();return}
@@ -1311,7 +1329,7 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
     if(B.step===2)k.push(h('button',{class:'mini',text:B.stop?'멈추는 중…':'멈추기',onclick:()=>{B.stop=true;drawBar()}}));
     if(B.step===3){const L=dates().filter(d=>B.days[d]&&B.days[d].ok&&B.days[d].status==='ready');const cost=COSTDAY()*L.length;
       const miss=dates().filter(k=>!B.days[k]||B.days[k].status!=='ready').length;const rdy=dates().filter(k=>B.days[k]&&B.days[k].status==='ready');if(!L.length&&rdy.length){k.push(h('button',{class:'btn',text:`${rdy.length}일 모두 만들기로 켜기`,onclick:()=>{rdy.forEach(k=>B.days[k].ok=true);arm=null;draw()}}))}else if(!L.length&&miss){k.push(h('button',{class:'btn',text:`${miss}일 초안 먼저 쓰기 (글만 · 그림 비용 없음)`,onclick:draftAll}))}else
-      k.push(h('button',{class:'btn'+(arm==='run'?' warn':''),...(L.length?{}:{disabled:''}),text:arm==='run'?`${L.length}일치 · 그림 비용 최대 ${won(cost)} · 한 번 더 누르면 시작`:`▶ ${L.length}일치 웹툰 만들기 (그림 비용 최대 ${won(cost)})`,onclick:()=>{if(arm!=='run'){arm='run';drawBar();return}arm=null;runAll()}}))}
+      k.push(h('button',{class:'btn'+(arm==='run'?' warn':''),...(L.length?{}:{disabled:''}),text:`다음: ${L.length}일치 웹툰 설정 (컷 수·그림체) →`,onclick:()=>{arm=null;openSetup()}}))}
     if(B.step===4&&B.run)k.push(h('button',{class:'mini',text:B.stop?'지금 날까지만 만들고 멈춰요':'멈추기',onclick:()=>{B.stop=true;drawBar()}}));
     if(B.step===4&&!B.run)k.push(h('button',{class:'btn',text:'일기장에서 보기',onclick:()=>{arm='close';close()}}));
     if(B.photos.length&&!B.run&&!B.done)k.splice(1,0,h('span',{class:'note pj-saved',text:'💾 자동으로 중간 저장돼요'}));
@@ -1334,8 +1352,8 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
           thumbs(u,true)))}
       dates().forEach(d=>{const L=B.photos.filter(p=>p.date===d);const had=DIARY.some(e=>e.date===d);const gN=L.filter(p=>p.guessed).length;K.push(h('section',{class:'bx-day','data-drop':d},h('div',{class:'bx-head'},h('b',{text:dayLabel(d)}),h('span',{class:'note',text:`사진 ${L.length}장`+(L.length>6?' · AI는 6장까지 봐요':'')+(gN?` · 짐작한 날짜 ${gN}장`:'')+(had?' · 이미 일기 있음(하나 더 생겨요)':'')})),thumbs(L,true)))});
       if(B.photos.length)K.push(h('p',{class:'note',style:'margin:8px 0 0',text:'날짜가 틀린 사진은 다른 날짜 칸으로 끌어다 놓으면 옮겨져요(휴대폰은 꾹 누른 채 끌기). 여러 장은 눌러서 고른 뒤 함께 끌거나, 아래 "날짜 정하기"·"빼기"를 써도 돼요.'}))}
-    if(B.step>=2&&B.step<=3){K.push(h('p',{class:'lead',style:'margin:0 0 12px',text:B.step===2?'AI가 날짜마다 일기 초안을 쓰고 있어요. 글만 쓰는 단계라 그림 비용은 아직 들지 않아요.':'AI가 쓴 초안이에요. 틀린 곳만 고치고 맨 아래 [웹툰 만들기]를 눌러 주세요. 기본으로 모든 날이 켜져 있어요.'}));
-      if(B.step===3){const miss=dates().filter(k=>!B.days[k]||B.days[k].status!=='ready');K.push(h('div',{class:'bx-todo'+(miss.length?' need':'')},h('b',{text:miss.length?`✍️ 초안이 필요한 날이 ${miss.length}일 있어요`:(()=>{const n=dates().filter(k=>B.days[k]&&B.days[k].ok).length;return `✅ 초안 준비 완료 · ${n}일을 웹툰으로 만들어요`})()}),h('p',{class:'note',style:'margin:2px 0 10px',text:miss.length?'글만 쓰는 단계라 그림 비용은 들지 않아요. 키 문제로 멈췄다면 설정에서 키를 고친 뒤 눌러 주세요.':'틀린 곳만 고치고, 아래 [웹툰 만들기] 버튼을 누르면 돼요. 빼고 싶은 날은 날짜 옆 스위치를 꺼 주세요.'}),h('div',{class:'row'},miss.length?h('button',{class:'btn',text:`${miss.length}일 초안 한 번에 쓰기`,onclick:draftAll}):'',h('button',{class:'btn ghost',text:'← 사진·날짜 다시 고르기',onclick:()=>{arm=null;B.note='';B.step=1;draw();body.scrollTop=0}}))))}
+    if(B.step>=2&&B.step<=3){K.push(h('p',{class:'lead',style:'margin:0 0 12px',text:B.step===2?'AI가 날짜마다 일기 초안을 쓰고 있어요. 글만 쓰는 단계라 그림 비용은 아직 들지 않아요.':'AI가 쓴 초안이에요. 틀린 곳만 고치고 맨 아래 [다음: 웹툰 설정]을 눌러 주세요. 기본으로 모든 날이 켜져 있어요.'}));
+      if(B.step===3){const miss=dates().filter(k=>!B.days[k]||B.days[k].status!=='ready');K.push(h('div',{class:'bx-todo'+(miss.length?' need':'')},h('b',{text:miss.length?`✍️ 초안이 필요한 날이 ${miss.length}일 있어요`:(()=>{const n=dates().filter(k=>B.days[k]&&B.days[k].ok).length;return `✅ 초안 준비 완료 · ${n}일을 웹툰으로 만들어요`})()}),h('p',{class:'note',style:'margin:2px 0 10px',text:miss.length?'글만 쓰는 단계라 그림 비용은 들지 않아요. 키 문제로 멈췄다면 설정에서 키를 고친 뒤 눌러 주세요.':'틀린 곳만 고치고, 아래 [다음: 웹툰 설정]에서 컷 수와 그림체를 고르면 돼요. 빼고 싶은 날은 날짜 옆 스위치를 꺼 주세요.'}),h('div',{class:'row'},miss.length?h('button',{class:'btn',text:`${miss.length}일 초안 한 번에 쓰기`,onclick:draftAll}):'',h('button',{class:'btn ghost',text:'← 사진·날짜 다시 고르기',onclick:()=>{arm=null;B.note='';B.step=1;draw();body.scrollTop=0}}))))}
       if(B.step===3)K.push(h('div',{class:'bx-mode'},h('b',{text:'사진이 있는 컷은'}),h('div',{class:'chips'},...[['draw','모두 그림으로'],['keep','사진 그대로 두기']].map(([v,t])=>h('button',{class:'chip','aria-pressed':String(B.mode===v),text:t,onclick:()=>{B.mode=v;arm=null;draw()}}))),
         h('p',{class:'note',style:'margin:4px 0 0',text:B.mode==='keep'?'사진이 맞는 컷은 사진 위에 말풍선만 얹고, 사진 없는 장면만 그려요. 그림 비용이 줄어요. 사진 그대로 쓴 컷은 일기장에 남아요.':'모든 컷을 웹툰 그림으로 그려요. 원본 사진은 다 그린 뒤 지워요.'})));
       dates().forEach(d=>{const D=B.days[d]||{};const L=B.photos.filter(p=>p.date===d);const card=h('section',{class:'bx-day'+(D.status==='ready'&&!D.ok?' off':'')},h('div',{class:'bx-head'},h('b',{text:dayLabel(d)}),
