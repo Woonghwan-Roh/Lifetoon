@@ -275,6 +275,13 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .albumth{position:relative;padding:0;border:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--soft);cursor:pointer}.albumth img{width:100%;height:100%;object-fit:cover;display:block}
 .albumth span{position:absolute;left:4px;bottom:4px;font-size:10.5px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;padding:1px 5px;border-radius:6px}
 .albummonth h3{margin:18px 0 8px;font-size:18px}.albumday{margin:0 0 14px}.albumtitle{display:block;text-align:left;margin:0 0 6px;font-weight:700;font-size:14px}
+.mem{padding:14px;border:2px solid var(--blue)}.mem-in{display:flex;gap:14px;align-items:center}.mem-pic{flex:0 0 110px;height:110px;padding:0;border:0;border-radius:14px;overflow:hidden;cursor:pointer;background:var(--soft)}.mem-pic img{width:100%;height:100%;object-fit:cover}
+.mem-t{display:flex;flex-direction:column;gap:2px;min-width:0}.mem-l{font-size:13px;font-weight:800;color:var(--blue)}.mem-t b{font-size:17px}.mem-t .mini{margin:0}
+.recap .rc-h{margin:4px 0 14px}.rc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.rc-n{background:var(--soft);border-radius:16px;padding:14px;display:flex;flex-direction:column}.rc-n b{font-size:26px;font-weight:900}.rc-n span{font-size:13px;color:var(--sub)}
+.rc-sec{margin-top:22px}.rc-sec h3{margin:0 0 10px;font-size:17px}.rc-stars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.rc-star{padding:0;border:0;background:none;cursor:pointer;text-align:left;color:var(--ink);font:inherit}.rc-star img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;display:block}.rc-star span{display:block;font-size:11.5px;margin-top:4px;color:var(--sub);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rc-ppl{display:flex;gap:14px;flex-wrap:wrap}.rc-p{display:flex;flex-direction:column;align-items:center;gap:2px;width:72px}.rc-p img,.rc-p i{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--soft);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:22px}
+.rc-moods{display:flex;gap:14px;flex-wrap:wrap}.rc-moods>div{display:flex;flex-direction:column;align-items:center}.rc-moods .em{font-size:30px}.rc-prev img{width:min(100%,320px);display:block;margin-top:14px;border-radius:16px}
+@media (max-width:520px){.rc-grid{grid-template-columns:repeat(2,1fr)}.mem-pic{flex-basis:88px;height:88px}}
 </style>
 </head>
 <body>
@@ -410,8 +417,10 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
         <div class="cal" id="cal"></div>
         <p class="note statline" id="dStats" hidden></p>
       </div>
+      <div class="card mem" id="memCard" hidden></div>
       <div class="card today" id="todayCard" aria-live="polite"></div>
 <button type="button" class="btn ghost bxopen" id="bxOpen">📷 사진으로 밀린 일기 한꺼번에 쓰기<small>찍은 날짜별로 AI가 초안을 쓰고, 나는 확인만</small></button>
+      <button type="button" class="btn ghost bxopen" id="recapOpen" hidden>🎉 올해의 하루툰 결산<small id="recapSub">한 해 동안 모은 하루를 한눈에</small></button>
       <button type="button" class="btn ghost bxopen" id="albumOpen" hidden>🖼️ 사진 앨범 모아 보기<small id="albumSub">일기에 간직한 사진을 달별로</small></button>
       <div class="card series" id="serCard" hidden></div>
 <details id="dAll" class="dall" hidden><summary id="dAllSum">지난 일기 모두 보기</summary>
@@ -1203,17 +1212,67 @@ function albumBox(e){const A=arr(e.album);let arm=false;const box=h('section',{c
   if(A.length){box.append(h('div',{class:'albumgrid'},...A.map((a,i)=>h('button',{class:'albumth','aria-label':`사진 ${i+1} 크게 보기`,onclick:()=>viewPhotos(A,i,e.title||'앨범')},h('img',{src:burl(a.blob),alt:''}),a.time?h('span',{text:a.time}):''))));
     const del=h('button',{class:'linkbtn',style:'margin-top:8px',text:'앨범 사진 모두 지우기',onclick:async()=>{if(!arm){arm=true;del.textContent=`정말 ${A.length}장을 지울까요? 한 번 더 누르면 지워져요 (웹툰은 그대로 남아요)`;return}const cur=await DB.get('diary',e.id);if(cur){cur.album=[];await DB.put('diary',cur.id,cur);await reloadData();openEntry(allE().find(x=>x.id===e.id)||cur)}}});box.append(del)}
   return box}
-function openAlbum(){const E=allE().filter(e=>arr(e.album).length).sort((a,b)=>b.date.localeCompare(a.date));const years=[...new Set(E.map(e=>e.date.slice(0,4)))];let yr=years[0]||String(new Date().getFullYear());
+function openAlbum(){const E=allE().filter(e=>arr(e.album).length).sort((a,b)=>b.date.localeCompare(a.date));const years=[...new Set(E.map(e=>e.date.slice(0,4)))];let yr=years[0]||String(new Date().getFullYear()),plc=null;
   const body=h('div'),use=h('p',{class:'note',style:'margin:0 0 10px'});const x=h('div',{class:'pv bx',role:'dialog','aria-modal':'true','aria-label':'사진 앨범'});
   const close=()=>{x.remove();document.body.style.overflow=''};
-  const draw=()=>{const L=E.filter(e=>e.date.startsWith(yr));const by={};L.forEach(e=>{const m=e.date.slice(0,7);(by[m]=by[m]||[]).push(e)});const n=L.reduce((a,e)=>a+e.album.length,0);
+  const draw=()=>{const PL={};E.filter(e=>e.date.startsWith(yr)).forEach(e=>str(e.script&&e.script.places).split(/→|,|·|\/|>/).map(x=>x.trim()).filter(x=>x&&x.length<=30).forEach(x=>PL[x]=(PL[x]||0)+1));const pls=Object.entries(PL).sort((a,b)=>b[1]-a[1]).slice(0,12);if(plc&&!PL[plc])plc=null;
+    const L=E.filter(e=>e.date.startsWith(yr)&&(!plc||str(e.script&&e.script.places).includes(plc)));const by={};L.forEach(e=>{const m=e.date.slice(0,7);(by[m]=by[m]||[]).push(e)});const n=L.reduce((a,e)=>a+e.album.length,0);
     body.replaceChildren(years.length>1?h('div',{class:'chips',style:'margin:0 0 12px'},...years.map(y=>h('button',{class:'chip','aria-pressed':String(y===yr),text:y+'년',onclick:()=>{yr=y;draw()}}))):'',
-      h('p',{class:'lead',style:'margin:0 0 12px',text:L.length?`${yr}년 · 일기 ${L.length}편 · 사진 ${n}장`:'아직 앨범에 간직한 사진이 없어요. 웹툰을 만들 때 "사진도 앨범으로 간직하기"를 켜거나, 일기 화면의 [+ 사진 넣기]로 넣어 보세요.'}),
+      pls.length?h('div',{class:'chips',style:'margin:0 0 10px'},h('button',{class:'chip','aria-pressed':String(!plc),text:'전체',onclick:()=>{plc=null;draw()}}),...pls.map(([p,c])=>h('button',{class:'chip','aria-pressed':String(plc===p),text:`📍 ${p} ${c}`,onclick:()=>{plc=p;draw()}}))):'',
+      h('p',{class:'lead',style:'margin:0 0 12px',text:L.length?`${yr}년${plc?' · '+plc:''} · 일기 ${L.length}편 · 사진 ${n}장`:'아직 앨범에 간직한 사진이 없어요. 웹툰을 만들 때 "사진도 앨범으로 간직하기"를 켜거나, 일기 화면의 [+ 사진 넣기]로 넣어 보세요.'}),
       ...Object.keys(by).sort().reverse().map(m=>h('section',{class:'albummonth'},h('h3',{text:`${+m.slice(5,7)}월`}),...by[m].map(e=>h('div',{class:'albumday'},h('button',{class:'linkbtn albumtitle',text:`${dayLabel(e.date)} · ${e.title}`+(e.script&&e.script.places?' · 📍 '+e.script.places:''),onclick:()=>{close();openProj(e)}}),
         h('div',{class:'albumgrid'},...e.album.map((a,i)=>h('button',{class:'albumth',onclick:()=>viewPhotos(e.album,i,e.title)},h('img',{src:burl(a.blob),alt:'',loading:'lazy'})))))))));
     storeLine().then(t=>use.textContent=t)};
   x.append(h('div',{class:'pv-in'},h('div',{class:'pv-top'},h('b',{style:'font-size:19px',text:'🖼️ 사진 앨범'}),h('button',{class:'mini',text:'닫기',onclick:close})),use,body));document.body.append(x);document.body.style.overflow='hidden';draw()}
 function syncAlbumBtn(){const n=allE().reduce((a,e)=>a+arr(e.album).length,0);const b=$('albumOpen');if(!b)return;b.hidden=!n;const s=$('albumSub');if(s)s.textContent=`일기에 간직한 사진 ${n}장을 달별로`}
+/* ===== 추억 카드: N년 전 오늘 · 한 달 전 오늘 · 명장면 다시 보기 ===== */
+const starOf=e=>{const P=arr(e.script&&e.script.panels);let i=P.findIndex(p=>p&&p.star);if(i<0)i=0;return e.art&&e.art[i] instanceof Blob?{i,blob:e.art[i]}:null};
+function renderMem(){const el=$('memCard');if(!el)return;const now=new Date(),tk=dayKey(now),md=tk.slice(5);const E=allE().filter(e=>e.date<tk);let pick=null,label='';
+  const ya=E.filter(e=>e.date.slice(5)===md).sort((a,b)=>b.date.localeCompare(a.date));if(ya.length){pick=ya[0];label=`📅 ${now.getFullYear()-+pick.date.slice(0,4)}년 전 오늘`}
+  if(!pick){const lm=new Date(now.getFullYear(),now.getMonth()-1,now.getDate());const k=dayKey(lm);const L=E.filter(e=>e.date===k);if(L.length){pick=L[0];label='📅 한 달 전 오늘'}}
+  if(!pick){const wk=new Date(now);wk.setDate(wk.getDate()-7);const L=E.filter(e=>e.date===dayKey(wk));if(L.length){pick=L[0];label='📅 일주일 전 오늘'}}
+  if(!pick&&E.length>=3){const C=E.filter(e=>starOf(e));if(C.length){let h0=0;for(const c of tk)h0=(h0*31+c.charCodeAt(0))>>>0;pick=C[h0%C.length];label='⭐ 명장면 다시 보기'}}
+  if(!pick){el.hidden=true;return}const st0=starOf(pick);const A=arr(pick.album);
+  el.replaceChildren(h('div',{class:'mem-in'},st0?h('button',{class:'mem-pic',onclick:()=>openProj(pick),'aria-label':pick.title+' 열기'},h('img',{src:burl(st0.blob),alt:''})):'',
+    h('div',{class:'mem-t'},h('span',{class:'mem-l',text:label}),h('b',{text:pick.title}),h('span',{class:'note',text:dayLabel(pick.date)+(pick.script&&pick.script.places?' · 📍 '+pick.script.places:'')+(A.length?` · 사진 ${A.length}장`:'')}),
+      h('div',{class:'row',style:'gap:6px;margin-top:8px'},h('button',{class:'mini',text:'📖 다시 보기',onclick:()=>openReader(pick)}),A.length?h('button',{class:'mini',text:'📷 그날 사진',onclick:()=>viewPhotos(A,0,pick.title)}):''))));
+  el.hidden=false}
+/* ===== 올해의 하루툰 결산 ===== */
+function syncRecapBtn(){const b=$('recapOpen');if(!b)return;const y=String(new Date().getFullYear());const n=allE().filter(e=>e.date.startsWith(y)).length;b.hidden=n<1;const s=$('recapSub');if(s)s.textContent=`${y}년 · 하루 ${n}편 · 명장면 · 함께한 사람 · 다녀온 곳`}
+function recapData(yr){const E=allE().filter(e=>e.date.startsWith(yr)).sort((a,b)=>a.date.localeCompare(b.date));
+  const cuts=E.reduce((a,e)=>a+(e.cuts||0),0),shorts=E.filter(e=>e.shorts).length,photos=E.reduce((a,e)=>a+arr(e.album).length,0);
+  const days=[...new Set(E.map(e=>e.date))].sort();let best=0,run=0,prev=null;days.forEach(d=>{const t=new Date(d+'T00:00:00');run=prev&&(t-prev)===864e5?run+1:1;best=Math.max(best,run);prev=t});
+  const mon={};E.forEach(e=>{const m=+e.date.slice(5,7);mon[m]=(mon[m]||0)+1});const topMon=Object.entries(mon).sort((a,b)=>b[1]-a[1])[0];
+  const ppl={};E.forEach(e=>arr(e.cast).forEach(n=>{if(n&&n!=='나')ppl[n]=(ppl[n]||0)+1}));const topP=Object.entries(ppl).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  const pl={};E.forEach(e=>str(e.script&&e.script.places).split(/→|,|·|\/|>/).map(x=>x.trim()).filter(x=>x&&x.length<=30).forEach(x=>pl[x]=(pl[x]||0)+1));const topPl=Object.entries(pl).sort((a,b)=>b[1]-a[1]).slice(0,6);
+  const mo={};E.forEach(e=>{const m=moodOf(e.script&&e.script.mood);if(m)mo[m[0]]=(mo[m[0]]||0)+1});const moods=MOODS.filter(m=>mo[m[0]]).map(m=>[m[1],m[2],mo[m[0]]]).sort((a,b)=>b[2]-a[2]);
+  const stars=E.map(e=>({e,s:starOf(e)})).filter(x=>x.s);const pickStars=stars.length<=9?stars:Array.from({length:9},(_,k)=>stars[Math.round(k*(stars.length-1)/8)]);
+  return {E,cuts,shorts,photos,days:days.length,best,topMon,topP,topPl,moods,stars:pickStars}}
+async function recapImage(yr,R){const W=1080,H=1920,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');try{await fontsReady()}catch(x){}
+  const F=(w,px)=>`${w} ${px}px "Noto Sans KR", sans-serif`;const grd=g.createLinearGradient(0,0,0,H);grd.addColorStop(0,'#2b2f8f');grd.addColorStop(1,'#14152b');g.fillStyle=grd;g.fillRect(0,0,W,H);
+  g.fillStyle='#fff';g.textAlign='left';g.font=F(900,40);g.fillStyle='#b9c2ff';g.fillText('하루툰 · '+yr+' 결산',72,120);g.fillStyle='#fff';g.font=F(900,84);g.fillText('나의 '+yr+'년',72,230);g.fillText('하루툰',72,330);
+  const st=[[R.E.length+'편','모은 하루'],[R.cuts+'컷','그린 장면'],[R.best+'일','최장 연속']];st.forEach(([a,b],k)=>{const x=72+k*320;g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.roundRect?g.roundRect(x,390,290,170,28):g.rect(x,390,290,170);g.fill();g.fillStyle='#fff';g.font=F(900,64);g.fillText(a,x+28,480);g.font=F(500,30);g.fillStyle='#cfd5ff';g.fillText(b,x+28,530)});
+  const S=R.stars.slice(0,9),nS=Math.max(1,S.length),cols=nS<=1?1:nS<=4?2:3,rows=Math.ceil(nS/cols),gap=18,cell=Math.min(Math.floor((936-gap*(cols-1))/cols),Math.floor((936-gap*(rows-1))/rows)),x0=(W-(cell*cols+gap*(cols-1)))/2,y0=620;for(let k=0;k<nS;k++){const x=x0+(k%cols)*(cell+gap),y=y0+Math.floor(k/cols)*(cell+gap);g.save();g.beginPath();g.roundRect?g.roundRect(x,y,cell,cell,24):g.rect(x,y,cell,cell);g.clip();g.fillStyle='rgba(255,255,255,.08)';g.fillRect(x,y,cell,cell);
+    if(S[k]){try{const im=await loadImg(burl(S[k].s.blob));const r=Math.max(cell/im.width,cell/im.height),w=im.width*r,hh=im.height*r;g.drawImage(im,x+(cell-w)/2,y+(cell-hh)/2,w,hh)}catch(x){}}g.restore()}
+  let y=y0+cell*rows+gap*(rows-1)+90;g.font=F(800,40);g.fillStyle='#fff';
+  if(R.topP.length){g.fillText('함께한 사람  '+R.topP.slice(0,3).map(p=>p[0]).join(' · '),72,y);y+=70}
+  if(R.topPl.length){g.fillText('다녀온 곳  '+R.topPl.slice(0,3).map(p=>p[0]).join(' · ').slice(0,30),72,y);y+=70}
+  if(R.moods.length){g.fillText('자주 느낀 기분  '+R.moods.slice(0,4).map(m=>m[0]+' '+m[1]).join('  '),72,y);y+=70}
+  g.font=F(500,30);g.fillStyle='#9aa3e6';g.fillText('#하루툰  #'+yr+'결산',72,Math.max(y+20,H-60));return await new Promise(r=>c.toBlob(r,'image/png'))}
+function openRecap(){const now=new Date();const years=[...new Set(allE().map(e=>e.date.slice(0,4)))].sort().reverse();let yr=years.includes(String(now.getFullYear()))?String(now.getFullYear()):years[0];
+  const body=h('div');const x=h('div',{class:'pv bx recap',role:'dialog','aria-modal':'true','aria-label':'올해의 하루툰 결산'});const close=()=>{x.remove();document.body.style.overflow=''};
+  const draw=()=>{const R=recapData(yr);const big=(n,t)=>h('div',{class:'rc-n'},h('b',{text:n}),h('span',{text:t}));
+    body.replaceChildren(years.length>1?h('div',{class:'chips',style:'margin:0 0 12px'},...years.map(y=>h('button',{class:'chip','aria-pressed':String(y===yr),text:y+'년',onclick:()=>{yr=y;draw()}}))):'',
+      h('h1',{class:'rc-h',text:`나의 ${yr}년 하루툰`}),
+      h('div',{class:'rc-grid'},big(R.E.length+'편','모은 하루'),big(R.cuts+'컷','그린 장면'),big(R.best+'일','최장 연속 기록'),big(R.photos+'장','간직한 사진'),big(R.shorts+'편','만든 쇼츠'),big(R.topMon?R.topMon[0]+'월':'-','가장 많이 쓴 달')),
+      R.stars.length?h('section',{class:'rc-sec'},h('h3',{text:'⭐ 올해의 명장면'}),h('div',{class:'rc-stars'},...R.stars.map(o=>h('button',{class:'rc-star',onclick:()=>{close();openProj(o.e)}},h('img',{src:burl(o.s.blob),alt:''}),h('span',{text:dayLabel(o.e.date).replace(/ \(.\)/,'')+' · '+o.e.title}))))):'',
+      R.topP.length?h('section',{class:'rc-sec'},h('h3',{text:'👥 함께한 사람'}),h('div',{class:'rc-ppl'},...R.topP.map(([n,c])=>{const P=PEOPLE.find(p=>p.name===n);const im=P&&P.ref instanceof Blob?P.ref:null;return h('div',{class:'rc-p'},im?h('img',{src:burl(im),alt:''}):h('i',{text:n.slice(0,1)}),h('b',{text:n}),h('span',{class:'note',text:c+'편'}))}))):'',
+      R.topPl.length?h('section',{class:'rc-sec'},h('h3',{text:'📍 다녀온 곳'}),h('div',{class:'chips'},...R.topPl.map(([n,c])=>h('span',{class:'chip',text:`${n} · ${c}`})))):'',
+      R.moods.length?h('section',{class:'rc-sec'},h('h3',{text:'💭 자주 느낀 기분'}),h('div',{class:'rc-moods'},...R.moods.map(([em,nm,c])=>h('div',{},h('span',{class:'em',text:em}),h('b',{text:nm}),h('span',{class:'note',text:c+'일'}))))):'',
+      h('section',{class:'rc-sec'},h('h3',{text:'📤 결산 남기고 나누기'}),h('p',{class:'note',style:'margin:0 0 10px',text:'인스타 스토리 크기(세로 9:16) 결산 이미지를 만들어요. 그림 비용은 들지 않아요.'}),
+        h('div',{class:'row'},h('button',{class:'btn',text:'🖼️ 결산 이미지 만들기',onclick:async ev=>{const b=ev.currentTarget,o=b.textContent;b.disabled=true;b.textContent='만드는 중…';try{const blob=await recapImage(yr,R);const f=new File([blob],`하루툰_${yr}_결산.png`,{type:'image/png'});const pv=body.querySelector('.rc-prev');pv.replaceChildren(h('img',{src:burl(blob),alt:'결산 이미지'}),h('div',{class:'row',style:'margin-top:8px'},h('button',{class:'btn ghost',text:'저장',onclick:()=>download(blob,f.name)}),navigator.canShare&&navigator.canShare({files:[f]})?h('button',{class:'btn ghost',text:'공유',onclick:()=>navigator.share({files:[f]}).catch(()=>{})}):''))}catch(e){}b.disabled=false;b.textContent=o}}),
+          h('button',{class:'btn ghost',text:'📚 시즌북(PDF) 만들기',onclick:()=>{close();try{openSeason()}catch(x){}}})),h('div',{class:'rc-prev'})))};
+  x.append(h('div',{class:'pv-in'},h('div',{class:'pv-top'},h('b',{style:'font-size:19px',text:'🎉 올해의 하루툰 결산'}),h('button',{class:'mini',text:'닫기',onclick:close})),body));document.body.append(x);document.body.style.overflow='hidden';draw()}
 /* 탭 */
 function showTab(v){['make','diary','proj','people'].forEach(n=>{$('v'+n[0].toUpperCase()+n.slice(1)).hidden=n!==v});[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
   if(v==='diary'){$('dDetail').hidden=true;$('dList').hidden=false;renderDiary()}if(v==='people')renderPeople();if(v==='proj')renderProjects();if(v==='make')renderFound();window.scrollTo({top:0,behavior:'smooth'})}
@@ -1496,6 +1555,7 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
   document.body.append(wrap);document.body.style.overflow='hidden';draw()}
 $('bxOpen').addEventListener('click',openBatch);
 $('albumOpen').addEventListener('click',openAlbum);
+$('recapOpen').addEventListener('click',openRecap);
 $('albumDef').checked=albumPref();$('keepPh').checked=albumPref();st.keepPhotos=albumPref();
 $('albumDef').addEventListener('change',e=>{setAlbumPref(e.target.checked);$('keepPh').checked=e.target.checked;st.keepPhotos=e.target.checked});
 $('keepPh').addEventListener('change',e=>{st.keepPhotos=e.target.checked});
@@ -1577,7 +1637,7 @@ function drawPick(){const now=new Date(),tk=dayKey(now),cur=st.date||tk;if(!pkM)
 $('pkPrev').addEventListener('click',()=>{pkM=new Date(pkM.getFullYear(),pkM.getMonth()-1,1);drawPick()});
 $('pkNext').addEventListener('click',()=>{pkM=new Date(pkM.getFullYear(),pkM.getMonth()+1,1);drawPick()});
 drawDay();
-function renderDiary(){try{syncAlbumBtn()}catch(x){}const now=new Date(),tk=dayKey(now);if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);if(!dSel||dSel>tk)dSel=tk;
+function renderDiary(){try{syncAlbumBtn()}catch(x){}try{renderMem();syncRecapBtn()}catch(x){}const now=new Date(),tk=dayKey(now);if(!calM)calM=new Date(now.getFullYear(),now.getMonth(),1);if(!dSel||dSel>tk)dSel=tk;
   const mk=tk.slice(0,7),month=DIARY.filter(e=>e.date.startsWith(mk)).length;
   $('dStats').textContent=DIARY.length?`모은 하루 ${DIARY.length}편 · 연속 ${streak()}일 · 이번 달 ${month}편`:'';$('dStats').hidden=!DIARY.length;
   const y=calM.getFullYear(),m=calM.getMonth();$('calTitle').textContent=`${y}년 ${m+1}월`;$('calNext').disabled=y>now.getFullYear()||y===now.getFullYear()&&m>=now.getMonth();
