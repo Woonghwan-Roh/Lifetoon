@@ -242,6 +242,16 @@ details.more{margin-top:16px;border:1.5px solid var(--line);border-radius:16px;p
 .bx-ok i{position:relative;width:38px;height:22px;border-radius:99px;background:var(--line);transition:background .15s}.bx-ok i::after{content:'';position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
 .bx-ok.on{border-color:var(--blue);color:var(--ink)}.bx-ok.on i{background:var(--blue)}.bx-ok.on i::after{left:19px}
 .bx-day.off{opacity:.7}
+.bx-steps{display:flex!important;align-items:center;gap:0!important;flex-wrap:nowrap!important;margin:0 0 16px!important;overflow-x:auto;padding:2px 0}
+.bx-steps .stp{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;font:inherit;font-size:13px;padding:4px 10px 4px 4px;border-radius:99px;border:1.5px solid transparent;background:none!important;color:var(--sub)}
+.bx-steps .stp-n{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;background:var(--soft);color:var(--sub);border:1.5px solid var(--line)}
+.bx-steps .stp.done{color:var(--ink)}.bx-steps .stp.done .stp-n{background:#2f9e5b;border-color:#2f9e5b;color:#fff}
+.bx-steps .stp.on{color:var(--ink);font-weight:800;background:var(--soft)!important;border-color:var(--ink)}.bx-steps .stp.on .stp-n{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.bx-steps .stp.next{opacity:.55}
+.bx-steps button.stp.nav{cursor:pointer}.bx-steps button.stp.nav:hover .stp-t,.bx-steps button.stp.nav:focus-visible .stp-t{text-decoration:underline;text-underline-offset:3px}
+.bx-steps .stp-line{flex:1 1 12px;min-width:10px;max-width:40px;height:2px;background:var(--line);margin:0 2px}.bx-steps .stp-line.fill{background:#2f9e5b}
+.bx-steps .stp-t{background:none!important;padding:0!important;border-radius:0!important;color:inherit!important;font-size:inherit!important}.bx-steps .stp-line{padding:0!important;border-radius:2px!important}.bx-steps span.stp.done{color:var(--ink)}
+@media (max-width:520px){.bx-steps .stp:not(.on) .stp-t{display:none}.bx-steps .stp:not(.on){padding:4px}}
 </style>
 </head>
 <body>
@@ -1077,7 +1087,7 @@ ${peopleCtx()}규칙: 컷은 정확히 ${n}개. 이야기 흐름은 "${k.arc}". 
     if(S.step===4&&S.run)k.push(h('button',{class:'mini',text:S.stop?'지금 컷까지만 그리고 멈춰요':'멈추기',onclick:()=>{S.stop=true;drawBar()}}));
     if(S.step===4&&!S.run)k.push(S.entry?h('button',{class:'btn',text:'완료 · 프로젝트 목록으로',onclick:close}):h('button',{class:'btn',text:'만들기 화면에서 이어서 그리기',onclick:()=>{wrap.remove();document.body.style.overflow='';showTab('make');go(3)}}));
     if(!S.entry&&(S.kind||S.photos.length)&&!S.run)k.splice(1,0,h('span',{class:'note pj-saved',text:S.saved?'💾 중간 저장됨':'💾 자동으로 중간 저장돼요'}));bar.replaceChildren(...k);saveDraft()};
-  const draw=()=>{const O=[];stepsEl.replaceChildren(...['어떤 날','사진·메모','구성안 확인','만들기'].map((t,i)=>h('span',{class:i+1===S.step?'on':i+1<S.step?'done':'',text:`${i+1}. ${t}`})));
+  const draw=()=>{const O=[];stepsEl.replaceChildren(...stepsUI(['어떤 날','사진·메모','구성안 확인','만들기'],S.step,()=>false,()=>{}));
     if(S.note)O.push(h('div',{class:'err',style:'margin-bottom:12px',text:S.note}),keyBtn(S.note));
     if(S.step===1&&draft){const k=PKINDS[draft.S.kind]||null;O.push(h('div',{class:'pj-resume'},h('b',{text:'📝 만들던 프로젝트가 있어요'}),h('p',{class:'note',style:'margin:2px 0 10px',text:[k?k.em+' '+(draft.S.kind==='custom'&&draft.S.name?draft.S.name:k.label):'',draft.S.title||(draft.sc&&draft.sc.title)||'',`사진 ${(draft.photos||[]).length}장`,draft.sc?'구성안까지 완료':'',ago(draft.savedAt)+' 저장'].filter(Boolean).join(' · ')}),
       h('div',{class:'row'},h('button',{class:'btn',text:'이어서 하기',onclick:()=>loadDraft(draft)}),h('button',{class:'btn ghost',text:S.arm==='fresh'?'한 번 더 누르면 지우고 새로 시작':'지우고 새로 시작',onclick:async()=>{if(S.arm!=='fresh'){S.arm='fresh';draw();return}S.arm=null;draft=null;await DB.del('work','proj').catch(()=>{});draw()}}))))}
@@ -1137,6 +1147,11 @@ function openKeysOver(){const c=$('keycard');if(!c)return;if(_ksDone){try{(!$('k
   setTimeout(()=>{try{(!$('key').value.trim()?$('key'):$('gkey')).focus({preventScroll:true})}catch(x){}},150)}
 function keyBtn(msg){return (typeof LOCAL!=='undefined'&&LOCAL&&msg&&/키|API|nokey|설정/.test(String(msg)))?h('button',{class:'btn keyfix',text:'⚙️ 설정에서 키 고치기',onclick:openKeysOver}):''}
 function setBtnMini(){return (typeof LOCAL!=='undefined'&&LOCAL)?h('button',{class:'mini',text:'⚙️ 설정',onclick:openKeysOver}):''}
+/* 단계 표시: 끝난 단계 ✓ · 지금 단계 강조 · 남은 단계 흐리게 */
+function stepsUI(names,cur,canGo,go){const out=[];names.forEach((t,i)=>{const n=i+1,st=n<cur?'done':n===cur?'on':'next',nav=canGo(n);
+  if(i)out.push(h('span',{class:'stp-line'+(n<=cur?' fill':''),'aria-hidden':'true'}));
+  const inner=[h('b',{class:'stp-n',text:st==='done'?'✓':String(n)}),h('span',{class:'stp-t',text:t})];
+  out.push(nav?h('button',{class:'stp '+st+' nav',title:st==='done'?`'${t}'(으)로 돌아가요. 써 둔 내용은 그대로 남아요.`:`'${t}'(으)로 가요`,'aria-label':`${n}단계 ${t}로 이동`,onclick:()=>go(n)},...inner):h('span',{class:'stp '+st,'aria-current':st==='on'?'step':null},...inner))});return out}
 /* 탭 */
 function showTab(v){['make','diary','proj','people'].forEach(n=>{$('v'+n[0].toUpperCase()+n.slice(1)).hidden=n!==v});[...$('tabs').children].forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.v===v)));
   if(v==='diary'){$('dDetail').hidden=true;$('dList').hidden=false;renderDiary()}if(v==='people')renderPeople();if(v==='proj')renderProjects();if(v==='make')renderFound();window.scrollTo({top:0,behavior:'smooth'})}
@@ -1302,7 +1317,7 @@ ${PEOPLE.length?'참고: 사용자의 등장인물 사전에는 '+PEOPLE.map(p=>
     if(B.photos.length&&!B.run&&!B.done)k.splice(1,0,h('span',{class:'note pj-saved',text:'💾 자동으로 중간 저장돼요'}));
     bar.replaceChildren(...k);if(B.photos.length)saveDraft()};
   document.addEventListener('keys-closed',()=>{if(document.body.contains(wrap)&&!B.run)draw()});
-  const draw=()=>{if(B.note&&/^글 AI\(Anthropic\) 키가/.test(B.note)&&$('key').value.trim())B.note='';const K=[];stepsEl.replaceChildren(...['사진 고르기','초안 쓰기','확인·승인','웹툰 만들기'].map((t,i)=>{const n=i+1,go=!B.run&&n!==B.step&&(n===1&&B.photos.length||n===3&&B.step<3&&Object.values(B.days).length);return go?h('button',{class:'bx-stepbtn'+(n<B.step?' done':''),text:`${n}. ${t}`,title:n===1?'사진·날짜 고르기로 돌아가요. 써 둔 초안은 그대로 남아요.':'초안 확인으로 가요',onclick:()=>{arm=null;B.note='';B.step=n;if(n===3)dates().forEach(k=>{if(!B.days[k])B.days[k]={ok:true,status:'err',err:'아직 초안을 안 썼어요.'}});draw();body.scrollTop=0}}):h('span',{class:n===B.step?'on':n<B.step?'done':'',text:`${n}. ${t}`})}));
+  const draw=()=>{if(B.note&&/^글 AI\(Anthropic\) 키가/.test(B.note)&&$('key').value.trim())B.note='';const K=[];stepsEl.replaceChildren(...stepsUI(['사진 고르기','초안 쓰기','확인·승인','웹툰 만들기'],B.step,n=>!B.run&&n!==B.step&&(n===1&&B.photos.length||n===3&&B.step<3&&Object.values(B.days).length),n=>{arm=null;B.note='';B.step=n;if(n===3)dates().forEach(k=>{if(!B.days[k])B.days[k]={ok:true,status:'err',err:'아직 초안을 안 썼어요.'}});draw();body.scrollTop=0}));
     if(B.note)K.push(h('div',{class:'err',style:'margin-bottom:12px',text:B.note}),keyBtn(B.note));
     if(B.step===1&&draft&&!B.photos.length){const nd=Object.values(draft.days||{}).filter(D=>D.status==='ready').length;K.push(h('div',{class:'pj-resume'},h('b',{text:'📝 하던 작업이 있어요'}),h('p',{class:'note',style:'margin:2px 0 10px',text:[`사진 ${draft.photos.length}장`,nd?`초안 ${nd}일치`:'',ago(draft.savedAt)+' 저장'].filter(Boolean).join(' · ')}),
       h('div',{class:'row'},h('button',{class:'btn',text:'이어서 하기',onclick:()=>loadDraft(draft)}),h('button',{class:'btn ghost',text:arm==='fresh'?'한 번 더 누르면 지우고 새로 시작':'지우고 새로 시작',onclick:async()=>{if(arm!=='fresh'){arm='fresh';draw();return}arm=null;draft=null;await DB.del('work','batch').catch(()=>{});draw()}}))))}
