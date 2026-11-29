@@ -299,6 +299,10 @@ input.secret{width:100%;font-family:inherit;font-size:16px;line-height:1.5;color
 .bx-album{border:2px solid var(--yellow);border-radius:16px;padding:14px 16px;margin:0 0 14px}
 .bx-done{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:0 0 12px}.bx-done-acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.bx-done-acts .btn{margin:0}
 .bx .chips .chip small{display:block;font-size:11px;font-weight:500;opacity:.75}.bx-cast.off{opacity:.55}.bx-fix{margin-top:8px}.bx-memo{min-height:84px}
+.bx-who{margin:10px 0 4px;padding:12px;border-radius:14px;background:var(--soft)}.bx-faces{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;margin:8px 0 10px}
+.bx-face{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 8px;border-radius:12px;background:var(--bg);border:1.5px solid var(--line);text-align:center}.bx-face.need{border-color:var(--blue)}.bx-face.off{opacity:.5}
+.bx-face img,.bx-face i{width:72px;height:72px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:24px;background:var(--soft)}
+.bx-face input{width:100%;padding:6px 8px!important;font-size:15px!important;text-align:center}.bx-face .note{font-size:12px;margin:0}.bx-face-acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.bx-face-acts .mini{min-height:32px;padding:4px 8px;font-size:12.5px}
 </style>
 </head>
 <body>
@@ -1429,7 +1433,7 @@ function miniCal(box,sel,onPick){const now=new Date(),tk=dayKey(now);let M=sel?n
 /* ===== 하루툰 만들기: 한 방향 5단계 여정 =====
    1 올리기(사진·글·말) → 2 초안·등장인물 → 3 대본·콘티 → 4 한 컷 미리보기 → 5 완성 */
 function openBatch(opt){if(document.querySelector('.bx'))return;opt=opt||{};const tk=dayKey(new Date());
-  const B={photos:[],sel:new Set(),days:{},extra:[],memo:{},ppl:[],step:1,mode:'draw',run:false,stop:false,cuts:0,tone:'따뜻한 일상툰',art:null,pick:null,album:null};let nid=1,arm=null;
+  const B={photos:[],sel:new Set(),days:{},extra:[],memo:{},step:1,mode:'draw',run:false,stop:false,cuts:0,tone:'따뜻한 일상툰',art:null,pick:null,album:null};let nid=1,arm=null;
   if(opt.date&&/^\d{4}-\d{2}-\d{2}$/.test(opt.date))B.extra.push(opt.date);else if(opt.text)B.extra.push(tk);
   const body=h('div',{class:'bx-body'});const bar=h('div',{class:'bx-bar'});
   const STEPS=['올리기','초안·등장인물','대본·콘티','한 컷 미리보기','완성'];
@@ -1450,12 +1454,12 @@ function openBatch(opt){if(document.querySelector('.bx'))return;opt=opt||{};cons
   /* 중간 저장 (사진·글·대본은 이 브라우저 안에만) */
   const saveDraft=(ms=500)=>{clearTimeout(svT);svT=setTimeout(async()=>{try{
       const left=useDates().filter(d=>!(B.days[d]&&B.days[d].entry));if(!left.length&&!undated().length){await DB.del('work','batch').catch(()=>{});return}
-      const days={};Object.entries(B.days).forEach(([d,D])=>{if(D.entry)return;days[d]={title:D.title||'',story:D.story||'',unsure:D.unsure||'',places:D.places||'',mood:D.mood||null,ok:D.ok!==false,people:arr(D.people),cuts:D.cuts||0,sc:D.sc||null,scKey:D.scKey||'',eid:D.eid||null,pre:D.pre||null,status:D.status==='ready'?'ready':'wait'}});
-      await DB.put('work','batch',{v:2,savedAt:Date.now(),step:Math.min(B.step,4),mode:B.mode,cuts:B.cuts,tone:B.tone,art:B.art,geo:B.geo,extra:B.extra,memo:B.memo,ppl:B.ppl.map(p=>({...p,busy:false})),
+      const days={};Object.entries(B.days).forEach(([d,D])=>{if(D.entry)return;days[d]={title:D.title||'',story:D.story||'',unsure:D.unsure||'',places:D.places||'',mood:D.mood||null,ok:D.ok!==false,cast:arr(D.cast).map(c=>({...c,busy:false})),cuts:D.cuts||0,sc:D.sc||null,scKey:D.scKey||'',eid:D.eid||null,pre:D.pre||null,status:D.status==='ready'?'ready':'wait'}});
+      await DB.put('work','batch',{v:2,savedAt:Date.now(),step:Math.min(B.step,4),mode:B.mode,cuts:B.cuts,tone:B.tone,art:B.art,geo:B.geo,extra:B.extra,memo:B.memo,
         photos:B.photos.filter(p=>!(p.date&&B.days[p.date]&&B.days[p.date].entry)).map(p=>({id:p.id,blob:p.blob,date:p.date,time:p.time,orig:p.orig,guess:p.guess,guessed:!!p.guessed,gps:p.gps||null,extra:p.extra||0})),days});
       const el=bar.querySelector('.pj-saved');if(el)el.textContent='💾 중간 저장됨'}catch(x){}},ms)};
   const loadDraft=d=>{B.photos=arr(d.photos).filter(p=>p.blob instanceof Blob).map(p=>({...p,url:URL.createObjectURL(p.blob)}));nid=B.photos.reduce((m,p)=>Math.max(m,p.id),0)+1;
-    ['mode','cuts','tone','art','geo'].forEach(k=>{if(d[k]!==undefined)B[k]=d[k]});B.extra=arr(d.extra);B.memo=d.memo&&typeof d.memo==='object'?d.memo:{};B.ppl=arr(d.ppl);B.days={};
+    ['mode','cuts','tone','art','geo'].forEach(k=>{if(d[k]!==undefined)B[k]=d[k]});B.extra=arr(d.extra);B.memo=d.memo&&typeof d.memo==='object'?d.memo:{};B.days={};
     Object.entries(d.days||{}).forEach(([k,D])=>{B.days[k]={...D,status:D.status==='ready'&&D.story?'ready':'err',err:D.status==='ready'?'':'아직 초안을 안 썼어요.'}});
     sortP();const anySc=Object.values(B.days).some(D=>D.sc);B.step=d.step>=3&&anySc?Math.min(d.step,4):d.step>=2&&Object.keys(B.days).length?2:1;draft=null;draw();if(B.step>=2&&LOCAL&&!$('key').value.trim())needKeyNow()};
   DB.get('work','batch').then(d=>{if(d&&(arr(d.photos).length||arr(d.extra).length)&&!B.photos.length&&!memoOf(tk)){draft=d;draw()}}).catch(()=>{});
@@ -1504,30 +1508,36 @@ function openBatch(opt){if(document.querySelector('.bx'))return;opt=opt||{};cons
       const cx=(x+w/2)/100*W,cy=(y+hh/2)/100*H,s=Math.max(w/100*W,hh/100*H)*2.2;const sx=Math.max(0,cx-s/2),sy=Math.max(0,cy-s*.42),sw=Math.min(W-sx,s),sh=Math.min(H-sy,s);if(sw<8||sh<8)return null;
       const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,256,256);const k=256/Math.max(sw,sh);g.drawImage(img,sx,sy,sw,sh,(256-sw*k)/2,(256-sh*k)/2,sw*k,sh*k);
       return await new Promise(r=>c.toBlob(r,'image/jpeg',.85))}catch(e){return null}};
-  const pplOf=n=>B.ppl.find(p=>p.name===n);
-  const mergePeople=async(d,list,ph)=>{for(const x of list){const name=str(x.label).replace(/[\[\]]/g,'').trim().slice(0,20);if(!name||name==='나')continue;let p=pplOf(name);
-      if(!p){p={name,look:str(x.look).slice(0,120),days:[],crop:null,src:null,off:false};B.ppl.push(p)}if(!p.days.includes(d))p.days.push(d);
-      const n=parseInt(x.photo,10)||0;if(!p.crop&&n>0&&ph[n-1]&&Array.isArray(x.box)&&x.box.length===4){p.crop=await cropOf(ph[n-1].blob,x.box);if(p.crop)p.src=ph[n-1].blob}}};
+  const clean=v=>str(v).replace(/[\[\]]/g,'').trim().slice(0,20);
+  const castOf=(D,n)=>arr(D.cast).find(c=>c.name===n);
+  const addCast=async(d,list,ph)=>{const D=B.days[d];D.cast=arr(D.cast);for(const x of list){const name=clean(x.label);if(!name||castOf(D,name))continue;
+      const c={name,look:str(x.look).slice(0,120),crop:null,off:false,named:name==='나'||!!personOf(name)||memoOf(d).includes(name)};const n=parseInt(x.photo,10)||0;
+      if(n>0&&ph[n-1]&&Array.isArray(x.box)&&x.box.length===4)c.crop=await cropOf(ph[n-1].blob,x.box);D.cast.push(c)}
+    (String(D.story||'').match(/\[([^\[\]\n]{1,20})\]/g)||[]).map(x=>x.slice(1,-1)).forEach(n=>{if(n!=='나'&&!castOf(D,n))D.cast.push({name:n,look:'',crop:null,off:false,named:true})})};
+  const PPL_RULE=`people(이 날의 사람 목록) 규칙: ① 사진에 또렷하게 보이는 사람은 본문에 안 나와도 모두 넣을 것(지나가는 행인·군중 제외, 최대 8명). 여러 사진에 같은 사람이 나오면 얼굴·옷으로 같은 사람인지 판단해 한 번만. ② 본문 대괄호 인물도 모두 넣을 것. 본문 인물과 사진 속 사람이 같은 사람이면 하나로 합치고 label은 본문 호칭. ③ 이름을 모르는 사진 속 사람은 label을 겉모습으로 구분되게(예: '안경 쓴 남자', '분홍 옷 아이', '모자 쓴 여자'). '나'일 것 같아도 label에 '나'라고 쓰지 말 것(사용자가 정함). ④ box는 그 사람 얼굴이 가장 잘 보이는 사진에서의 얼굴 위치.`;
+  const findPeople=async(d,btn)=>{if(needKeyNow())return;const D=B.days[d];const ph=B.photos.filter(p=>p.date===d).slice(0,6);if(!ph.length)return;if(btn){btn.disabled=true;btn.textContent='찾는 중…'}
+    try{const j=parseJSON(await askAI(`붙인 사진 ${ph.length}장(1번부터)에 나오는 사람을 찾아 주세요.\n${PPL_RULE}\n이미 찾은 사람(빼고 새 사람만): ${arr(D.cast).map(c=>c.name).join(', ')||'없음'}\n다음 JSON만 출력: {"people":[{"label":"겉모습으로 구분되는 호칭","look":"생김새 한 줄(한국어)","photo":사진 번호,"box":[왼쪽,위,너비,높이](0~100 퍼센트)}]}`,ph.map(p=>p.blob),'default'));
+      const n0=arr(D.cast).length;await addCast(d,arr(j.people).filter(x=>x&&typeof x==='object'),ph);B.ok=arr(D.cast).length>n0?`사진에서 ${arr(D.cast).length-n0}명을 더 찾았어요. 이름을 적어 주세요.`:'';if(!B.ok)B.note='사진에서 새로운 사람을 찾지 못했어요. "+ 추가"로 직접 넣어 주세요.';D.sc=null}
+    catch(e){const w=h('div');fail(w,e);B.note=w.textContent}saveDraft();draw()};
   const draftDay=async d=>{if(needKeyNow())return;B.days[d]=B.days[d]||{ok:true};const D=B.days[d];D.status='draft';B.note='';draw();const ph=B.photos.filter(p=>p.date===d).slice(0,6);const memo=memoOf(d);
     let geo='';if(B.geo!==false&&ph.some(p=>p.gps)){const rows=[];for(let k=0;k<ph.length;k++){const p=ph[k];if(!p.gps)continue;const nm=await placeOf(p.gps);rows.push(`사진 ${k+1}(${p.time||'?'}): 위치 ${p.gps.lat},${p.gps.lon}${nm?' · 지도에 나온 이름: '+nm:''}`)}if(rows.length)geo='사진 위치 정보(GPS):\n'+rows.join('\n')+'\n'}
     const dict=PEOPLE.length?`인물 사전에 있는 이름: ${PEOPLE.map(p=>p.name).join(', ')}. 메모에 이 이름이 나오면 그대로 쓸 것.\n`:'';
     const prompt=`${dayLabel(d)}의 그림일기 초안을 사용자 대신 써 주세요.
 ${ph.length?`사진 ${ph.length}장(찍은 시간 순서: ${ph.map(p=>p.time||'?').join(', ')})이 붙어 있어요.`:'사진은 없어요. 사용자 메모만 보고 쓰세요.'}
 ${memo?`사용자가 직접 쓴 메모(가장 중요): """${memo.slice(0,2000)}"""\n메모의 사실(사건·순서·사람·장소)은 바꾸지 말고 살릴 것.\n`:''}${geo}${dict}규칙: '나'(사용자) 1인칭, 한국어 반말 일기체, 3~6문장, 담백하고 따뜻하게. ${ph.length?'사진에 보이는 것과 메모를 바탕으로 쓰고':'메모를 바탕으로 쓰고'}, 없었던 사건은 지어내지 말 것. 장소는 위 '지도에 나온 이름'이 있으면 그 이름을 한국어로 자연스럽게 쓰고, 없으면 확실히 알아볼 수 있는 유명한 장소일 때만 이름을 쓸 것. 확실하지 않은 건 단정하지 말 것.
-사람: '나'를 뺀 등장인물은 본문에서 늘 대괄호로 감싸 쓸 것(예: [엄마]랑 산책했다, [송이]가 웃었다). 메모에 나온 이름·호칭은 그대로, 이름을 모르는 사람은 '[친구]', '[아이]', '[안경 쓴 친구]'처럼 서로 구분되는 호칭으로. 같은 사람은 늘 같은 호칭. 지나가는 사람·군중은 등장인물이 아님(대괄호 없이 '사람들').
-다음 JSON만 출력: {"title":"짧은 제목(15자 이내, 대괄호 없이)","story":"일기 본문","places":"간 곳을 시간 순서로 짧게(예: 구엘 공원 → 카사 바트요). 모르면 빈 문자열","unsure":"확실하지 않아 사용자가 확인하면 좋을 점 한 줄(없으면 빈 문자열)","mood":"가장 가까운 기분 하나: happy/laugh/calm/love/tired/sad/angry","people":[{"label":"본문의 대괄호 안 호칭 그대로","look":"생김새 한 줄(한국어, 사진에서 보이는 머리·옷·나이대. 모르면 빈 문자열)","photo":얼굴이 가장 잘 보이는 사진 번호(1부터, 없으면 0),"box":[왼쪽,위,너비,높이](그 사진에서 얼굴 위치, 사진 크기 대비 0~100 퍼센트. 없으면 [])}]}`;
+사람: '나'를 뺀 등장인물은 본문에서 늘 대괄호로 감싸 쓸 것(예: [엄마]랑 산책했다, [송이]가 웃었다). 메모에 나온 이름·호칭은 그대로, 이름을 모르는 사람은 people의 label과 같은 호칭으로. 같은 사람은 늘 같은 호칭. 지나가는 사람·군중은 등장인물이 아님(대괄호 없이 '사람들').
+${ph.length?PPL_RULE+'\n':''}
+다음 JSON만 출력: {"title":"짧은 제목(15자 이내, 대괄호 없이)","story":"일기 본문","places":"간 곳을 시간 순서로 짧게(예: 구엘 공원 → 카사 바트요). 모르면 빈 문자열","unsure":"확실하지 않아 사용자가 확인하면 좋을 점 한 줄(없으면 빈 문자열)","mood":"가장 가까운 기분 하나: happy/laugh/calm/love/tired/sad/angry","people":[{"label":"호칭(본문에 나오면 대괄호 안 호칭 그대로)","look":"생김새 한 줄(한국어, 사진에서 보이는 머리·옷·나이대. 모르면 빈 문자열)","photo":얼굴이 가장 잘 보이는 사진 번호(1부터, 없으면 0),"box":[왼쪽,위,너비,높이](그 사진에서 얼굴 위치, 사진 크기 대비 0~100 퍼센트. 없으면 [])}]}`;
     try{const t=await askAI(prompt,ph.map(p=>p.blob),'default');const j=parseJSON(t)||{};
       D.title=unbr(str(j.title)).slice(0,40)||dayLabel(d)+' 하루';D.story=str(j.story)||memo||'';D.unsure=str(j.unsure);D.places=str(j.places).slice(0,80);D.mood=moodOf(str(j.mood))?str(j.mood):null;
-      const L=arr(j.people).filter(x=>x&&typeof x==='object');D.people=[...new Set(L.map(x=>str(x.label).replace(/[\[\]]/g,'').trim()).filter(Boolean))];await mergePeople(d,L,ph);
-      (D.story.match(/\[([^\[\]\n]{1,20})\]/g)||[]).map(x=>x.slice(1,-1)).forEach(n=>{if(n!=='나'&&!D.people.includes(n)){D.people.push(n);if(!pplOf(n))B.ppl.push({name:n,look:'',days:[d],crop:null,src:null,off:false});else if(!pplOf(n).days.includes(d))pplOf(n).days.push(d)}});
+      D.cast=[];await addCast(d,arr(j.people).filter(x=>x&&typeof x==='object'),ph);
       D.status='ready';D.ok=true;D.sc=null}
     catch(e){const w=h('div');if(e&&(e.code==='nokey'||e.code==='badkey'||e.status===401||e.status===403))B.stop=true;fail(w,e);D.status='err';D.err=w.textContent}saveDraft();draw()};
   const draftAll=async()=>{if(needKeyNow())return;B.note='';const L=useDates();if(!L.length)return;
     B.step=2;L.forEach(d=>{if(!B.days[d])B.days[d]={status:'wait',ok:true}});B.run=true;draw();body.scrollTop=0;
     for(const d of L){if(B.stop)break;if(B.days[d].status!=='ready')await draftDay(d)}L.forEach(d=>{const D=B.days[d];if(D&&(D.status==='wait'||D.status==='draft')){D.status='err';D.err='아직 초안을 안 썼어요.'}});B.run=false;B.stop=false;draw()};
-  const renamePerson=(p,v)=>{v=v.replace(/[\[\]]/g,'').trim().slice(0,20);if(!v||v===p.name)return;const a='['+p.name+']',b=v==='나'?'나':'['+v+']';
-    p.days.forEach(d=>{const D=B.days[d];if(!D)return;D.story=String(D.story||'').split(a).join(b);D.people=arr(D.people).map(n=>n===p.name?v:n).filter((n,i,A)=>n!=='나'&&A.indexOf(n)===i);D.sc=null});
-    if(v==='나'){B.ppl=B.ppl.filter(x=>x!==p);return}const twin=B.ppl.find(x=>x!==p&&x.name===v);if(twin){p.days.forEach(d=>{if(!twin.days.includes(d))twin.days.push(d)});if(!twin.crop){twin.crop=p.crop;twin.src=p.src}B.ppl=B.ppl.filter(x=>x!==p)}else p.name=v};
+  const renameCast=(d,c,v)=>{v=clean(v);if(!v||v===c.name)return;const D=B.days[d];const a='['+c.name+']',b=v==='나'?'나':'['+v+']';D.story=String(D.story||'').split(a).join(b);D.sc=null;
+    const twin=arr(D.cast).find(x=>x!==c&&x.name===v);if(twin){if(!twin.crop)twin.crop=c.crop;twin.named=true;D.cast=D.cast.filter(x=>x!==c)}else{c.name=v;c.named=true}};
   const personOf=n=>PEOPLE.find(p=>p.name===n)||PEOPLE.find(p=>nameIn(p.name,[n]));
   const drawPersonRef=async c=>{if(!canDraw()){B.note='그림 AI 키가 필요해요. 설정에서 넣어 주세요.';try{setKeyOpen(true)}catch(x){}draw();return}
     c.busy=true;draw();const art=B.art||(PEOPLE.find(p=>p.name==='나')||{}).art||'webtoon';const photo=c.crop||null;
@@ -1542,7 +1552,7 @@ ${memo?`사용자가 직접 쓴 메모(가장 중요): """${memo.slice(0,2000)}"
 
   /* ── 3단계: 대본·콘티 ── */
   const dayPh=d=>B.photos.filter(p=>p.date===d&&!p.extra).slice(0,8).concat(B.photos.filter(p=>p.date===d&&p.extra).sort((a,b)=>a.extra-b.extra));
-  const dayCast=d=>{const D=B.days[d];return ['나',...arr(D.people).filter(n=>{const p=pplOf(n);return !(p&&p.off)})]};
+  const dayCast=d=>[...new Set(['나',...arr(B.days[d].cast).filter(c=>!c.off).map(c=>c.name)])];
   const prepDay=d=>{const D=B.days[d];const ph=dayPh(d);st.photos=ph.map(p=>({blob:p.blob,url:URL.createObjectURL(p.blob),time:p.time||'',gps:p.gps||null}));st.keepPhotos=false;drawStrip();$('story').value=unbr(D.story);$('title').value=unbr(D.title);setDay(d);st.analysis=null;st.answers=[];st.art={};st.artBlob={};st.ref=null;st.refIdx=-1;
     const me=PEOPLE.find(p=>p.name==='나');if(me&&me.art)st.artStyle=me.art;if(B.art)st.artStyle=B.art;st.style=B.tone||st.style;cutN=D.cuts||0};
   const scKey=d=>{const D=B.days[d];return [D.cuts||0,B.tone,D.story,D.title,dayCast(d).join(',')].join('|')};
@@ -1644,33 +1654,33 @@ ${memo?`사용자가 직접 쓴 메모(가장 중요): """${memo.slice(0,2000)}"
           h('button',{class:'btn bx-setdate',...(selU?{}:{disabled:''}),text:selU?`📅 ${selU}장 날짜 정하기`:'📅 날짜 정하기',onclick:datePop})),thumbs(u,true)))}
     dates().forEach(d=>{const L=B.photos.filter(p=>p.date===d);const had=DIARY.some(e=>e.date===d);const gN=L.filter(p=>p.guessed).length;const textOnly=!L.length;
       K.push(h('section',{class:'bx-day','data-drop':d},h('div',{class:'bx-head'},h('b',{text:dayLabel(d)+(d===tk?' · 오늘':'')}),h('span',{class:'note',text:[L.length?`사진 ${L.length}장`+(L.length>6?' · AI는 6장까지 봐요':''):'글로 쓰기',gN?`짐작한 날짜 ${gN}장`:'',had?'이미 일기 있음(하나 더 생겨요)':''].filter(Boolean).join(' · ')}),
-          textOnly?h('button',{class:'mini',text:'이 날 빼기',onclick:()=>{B.extra=B.extra.filter(x=>x!==d);delete B.memo[d];draw()}}):''),
+          h('button',{class:'mini',text:arm==='rm'+d?'한 번 더 누르면 빼요':'이 날 빼기',onclick:()=>{if(!textOnly&&arm!=='rm'+d){arm='rm'+d;draw();return}arm=null;B.photos.filter(p=>p.date===d).forEach(p=>{try{URL.revokeObjectURL(p.url)}catch(x){}});B.photos=B.photos.filter(p=>p.date!==d);B.extra=B.extra.filter(x=>x!==d);delete B.memo[d];delete B.days[d];draw()}})),
         L.length?thumbs(L,true):'',h('label',{class:'f',style:'margin-top:8px',text:textOnly?'있었던 일':'메모 (선택)'}),memoBox(d,textOnly)))});
     if(B.photos.length>1)K.push(h('p',{class:'note',style:'margin:8px 0 0',text:'날짜가 틀린 사진은 다른 날짜 칸으로 끌어다 놓으면 옮겨져요(휴대폰은 꾹 누른 채 끌기).'}));
     K.push(h('p',{class:'note',style:'margin:16px 0 0',text:'🔒 사진과 글은 초안·그림을 만들 때만 AI 회사로 보내지고, 작업은 이 브라우저에만 저장돼요.'}))};
 
+  const whoBox=d=>{const D=B.days[d];const C=arr(D.cast);const hasPh=B.photos.some(p=>p.date===d);
+    const add=h('input',{type:'text',placeholder:'빠진 사람 (예: 송이)','aria-label':dayLabel(d)+' 사람 추가',list:'bxPpl'});
+    const addB=h('button',{class:'mini',text:'+ 추가',onclick:()=>{const v=clean(add.value);if(!v)return;const c=castOf(D,v);if(c)c.off=false;else{D.cast=[...C,{name:v,look:'',crop:null,off:false,named:true}]}D.sc=null;saveDraft();draw()}});add.addEventListener('keydown',e=>{if(e.key==='Enter')addB.click()});
+    const need=C.filter(c=>!c.off&&!c.named).length;
+    return h('section',{class:'bx-who'},h('div',{class:'bx-head'},h('b',{text:`👥 이 날 나온 사람 ${C.filter(c=>!c.off).length}명`}),h('span',{class:'note',text:need?`${need}명 이름이 필요해요`:C.length?'✓':''})),
+      C.length?h('div',{class:'bx-faces'},...C.map(c=>{const P=personOf(c.name),ref=P&&P.ref instanceof Blob?(sampleOf(P,B.art||P.art)||P.ref):null;
+        const nm=h('input',{type:'text',value:c.named?c.name:'',placeholder:c.name,list:'bxPpl','aria-label':`${c.name}: 누구예요?`});nm.addEventListener('change',()=>{if(nm.value.trim()){renameCast(d,c,nm.value);saveDraft();draw()}});
+        return h('div',{class:'bx-face'+(c.off?' off':'')+(c.named?'':' need')},c.crop instanceof Blob?h('img',{src:burl(c.crop),alt:c.name}):ref?h('img',{src:burl(ref),alt:c.name}):h('i',{text:(c.name||'?').slice(0,1)}),nm,
+          h('span',{class:'note',text:c.off?'이번엔 빼요':!c.named?'누구예요?':ref?'📗 사전 얼굴로 그려요':c.name==='나'?'나':'사전에 없음'}),
+          h('div',{class:'bx-face-acts'},c.named&&!ref&&!c.off&&c.crop?h('button',{class:'mini',...(c.busy||B.run?{disabled:''}:{}),title:'이 얼굴로 기준 그림을 만들어 인물 사전에 넣어요',text:c.busy?'그리는 중…':`📗 사전 등록 ${won(perPanel(1)).replace('약 ','')}`,onclick:()=>drawPersonRef(c)}):'',
+            h('button',{class:'mini',text:c.off?'다시 넣기':'빼기',onclick:()=>{c.off=!c.off;D.sc=null;saveDraft();draw()}})))})):h('p',{class:'note',style:'margin:4px 0 8px',text:hasPh?'사진에서 사람을 찾지 못했어요. 아래 버튼으로 다시 찾거나 직접 추가해 주세요.':'글에 나온 사람이 없어요. 같이 있었던 사람이 있으면 추가해 주세요.'}),
+      h('div',{class:'row cp-add'},add,addB),
+      hasPh?h('button',{class:'linkbtn',style:'margin-top:6px',text:'🔍 사진에서 사람 다시 찾기',onclick:e=>findPeople(d,e.currentTarget)}):'')};
   const step2=K=>{const L=useDates();
     if(B.run){const n=L.filter(d=>B.days[d]&&B.days[d].status==='ready').length;K.push(h('div',{class:'pj-wait'},h('div',{class:'spin'}),h('b',{text:`초안을 쓰고 등장인물을 찾고 있어요 (${n} / ${L.length}일)`}),h('p',{class:'note',text:'글만 쓰는 단계라 그림 비용은 들지 않아요. 하루에 10~20초 걸려요.'})));return}
-    lead(K,'AI가 쓴 초안과 등장인물이에요. 틀린 곳만 고쳐 주세요.','등장인물 이름을 정하면 초안의 [호칭]이 그 이름으로 바뀌어요. 인물 사전에 있는 사람은 늘 같은 얼굴로 그려요.');
-    /* 등장인물 */
-    const live=B.ppl.filter(p=>p.days.some(d=>on(d)||B.days[d]&&B.days[d].status==='ready'));const dl=h('datalist',{id:'bxPpl'},h('option',{value:'나'}),...PEOPLE.filter(p=>p.name!=='나').map(p=>h('option',{value:p.name})));
-    const add=h('input',{type:'text',placeholder:'빠진 사람 이름 (예: 민수)','aria-label':'등장인물 추가',list:'bxPpl'});
-    const addB=h('button',{class:'mini',text:'+ 추가',onclick:()=>{const v=add.value.replace(/[\[\]]/g,'').trim();const d=readyDays()[0];if(!v||!d||v==='나')return;let p=pplOf(v);if(!p){p={name:v,look:'',days:[],crop:null,src:null,off:false};B.ppl.push(p)}p.off=false;readyDays().forEach(k=>{if(!p.days.includes(k))p.days.push(k);const D=B.days[k];if(!arr(D.people).includes(v)){D.people=[...arr(D.people),v];D.sc=null}});saveDraft();draw()}});add.addEventListener('keydown',e=>{if(e.key==='Enter')addB.click()});
-    K.push(h('section',{class:'bx-castbox'},dl,h('div',{class:'bx-head'},h('b',{text:`👥 등장인물 ${live.filter(p=>!p.off).length+1}명`}),h('span',{class:'note',text:'나 + 사진·글에서 찾은 사람'})),
-      ...live.map(c=>{const P=personOf(c.name),img=P&&P.ref instanceof Blob?(sampleOf(P,B.art||P.art)||P.ref):null;const known=!!img;
-        const nm=h('input',{type:'text',value:c.name,list:'bxPpl','aria-label':'이 사람은 누구예요?'});nm.addEventListener('change',()=>{renamePerson(c,nm.value);saveDraft();draw()});
-        return h('div',{class:'bx-cast'+(c.off?' off':'')+(known?' known':'')},c.crop instanceof Blob?h('img',{src:burl(c.crop),alt:c.name}):img?h('img',{src:burl(img),alt:c.name}):h('i',{text:(c.name||'?').slice(0,1)}),
-          h('div',{class:'bx-cast-b'},h('div',{class:'row',style:'gap:8px;align-items:center;flex-wrap:nowrap'},nm,h('span',{class:'note',style:'white-space:nowrap',text:c.days.map(md).join(' · ')})),
-            c.off?h('p',{class:'note',text:'이번 웹툰에서는 빼요'}):known?h('p',{class:'note ok',text:'📗 인물 사전에 있어요 · 이 얼굴로 그려요'}):h('p',{class:'note',text:(c.look?'생김새: '+c.look+' · ':'')+'인물 사전에 없어요'+(c.crop?' · 이름을 정해 주세요':'')}),
-            h('div',{class:'row',style:'gap:6px;margin-top:4px'},!known&&!c.off?h('button',{class:'mini',...(c.busy||B.run?{disabled:''}:{}),text:c.busy?'그리는 중…':`📗 인물 사전에 등록 (${won(perPanel(c.crop?1:0))})`,onclick:()=>drawPersonRef(c)}):'',
-              h('button',{class:'mini',text:c.off?'다시 넣기':'빼기',onclick:()=>{c.off=!c.off;c.days.forEach(d=>{if(B.days[d])B.days[d].sc=null});saveDraft();draw()}}))))}),
-      h('div',{class:'row cp-add'},add,addB),
-      h('p',{class:'note',style:'margin:8px 0 0',text:'"나"는 늘 나와요. 사진 속 사람이 나라면 이름 칸에 "나"라고 적어 주세요. 인물 사전에 없는 사람은 사진을 보고 그려서 날마다 얼굴이 조금 달라질 수 있어요.'})));
+    lead(K,'날짜마다 초안과 그날 나온 사람을 확인해요.','사진 속 얼굴 아래에 누구인지 적어 주세요(예: 나, 엄마, 송이). 이름을 적으면 초안의 [호칭]도 그 이름으로 바뀌고, 같은 이름은 다른 날에도 같은 사람으로 그려요.');
+    K.push(h('datalist',{id:'bxPpl'},h('option',{value:'나'}),...PEOPLE.filter(p=>p.name!=='나').map(p=>h('option',{value:p.name}))));
     /* 날짜별 초안 */
     L.forEach(d=>{const D=B.days[d]||{};const ph=B.photos.filter(p=>p.date===d);const card=h('section',{class:'bx-day'+(D.status==='ready'&&D.ok===false?' off':'')},h('div',{class:'bx-head'},h('b',{text:dayLabel(d)}),
         D.status==='ready'&&L.length>1?h('button',{class:'bx-ok'+(D.ok!==false?' on':''),role:'switch','aria-checked':String(D.ok!==false),'aria-label':dayLabel(d)+' 웹툰으로 만들기',onclick:()=>{D.ok=D.ok===false;draw()}},h('i'),h('span',{text:D.ok!==false?'만들어요':'빼기'})):h('span',{class:'note',text:D.status==='draft'?'초안 쓰는 중…':D.status==='err'?'초안 필요':''})),ph.length?thumbs(ph.slice(0,8),false):'');
       if(D.status==='ready'){const ti=h('input',{type:'text',value:D.title,'aria-label':dayLabel(d)+' 제목'});ti.addEventListener('input',()=>{D.title=ti.value;D.sc=null;saveDraft()});const ta=h('textarea',{class:'story','aria-label':dayLabel(d)+' 일기 내용'});ta.value=D.story;ta.addEventListener('input',()=>{D.story=ta.value;D.sc=null;saveDraft()});
-        if(D.places)card.append(h('p',{class:'bx-places',text:'📍 '+D.places}));card.append(h('label',{class:'f',text:'제목'}),ti,h('label',{class:'f',text:'초안'}),ta);if(D.unsure)card.append(h('p',{class:'note bx-unsure',text:'확인해 주세요: '+D.unsure}));
+        card.append(whoBox(d));if(D.places)card.append(h('p',{class:'bx-places',text:'📍 '+D.places}));card.append(h('label',{class:'f',text:'제목'}),ti,h('label',{class:'f',text:'초안'}),ta);if(D.unsure)card.append(h('p',{class:'note bx-unsure',text:'확인해 주세요: '+D.unsure}));
         const ask=h('input',{type:'text',placeholder:'AI에게 고쳐 달라고 하기 (예: 떡볶이는 점심에 먹었어)','aria-label':dayLabel(d)+' 고칠 점'});const fb=h('button',{class:'mini',text:'고치기',onclick:()=>fixStory(d,ask.value,fb)});ask.addEventListener('keydown',e=>{if(e.key==='Enter')fb.click()});
         card.append(h('div',{class:'row cp-add bx-fix'},ask,fb),h('button',{class:'linkbtn',style:'margin-top:6px',text:'↻ 사진·메모를 다시 보고 초안 새로 쓰기',onclick:()=>draftDay(d)}),h('label',{class:'f',text:'그날 기분'}),h('div',{class:'chips moods'},...MOODS.map(([id,em,nm])=>h('button',{class:'chip mood','aria-pressed':String(D.mood===id),'aria-label':dayLabel(d)+' 기분 '+nm,onclick:ev=>{D.mood=D.mood===id?null:id;ev.currentTarget.parentNode.querySelectorAll('.mood').forEach((b,k)=>b.setAttribute('aria-pressed',String(MOODS[k][0]===D.mood)))}},h('span',{class:'em',text:em}),h('small',{text:nm})))))}
       if(D.status==='err'||!D.status)card.append(D.err&&!/^아직/.test(D.err)?h('div',{class:'err',text:D.err}):h('p',{class:'note',style:'margin:8px 0',text:'아직 이 날의 초안을 안 썼어요.'}),keyBtn(D.err),h('button',{class:'mini',text:'이 날 초안 쓰기',onclick:()=>draftDay(d)}));K.push(card)})};
