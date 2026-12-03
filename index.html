@@ -305,6 +305,18 @@ input.secret{width:100%;font-family:inherit;font-size:16px;line-height:1.5;color
 .bx-face img,.bx-face i{width:72px;height:72px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:24px;background:var(--soft)}
 .bx-face input{width:100%;padding:6px 8px!important;font-size:15px!important;text-align:center}.bx-face .note{font-size:12px;margin:0}.bx-face-acts{display:flex;gap:4px;flex-wrap:wrap;justify-content:center}.bx-face-acts .mini{min-height:32px;padding:4px 8px;font-size:12.5px}
 .resrow{margin:0 0 12px;flex-wrap:nowrap;align-items:center}.resrow .btn{margin:0}.resrow .mini{flex:none}
+/* 30초 남기기 */
+.qncard{margin-top:12px;border:2px solid var(--ink)}.qncard .btn{margin:8px 0 0}
+.qn .pv-in{max-width:620px;padding-bottom:40px}
+.qn-thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.qn-th{position:relative}.qn-th>button{display:block;width:100%;padding:0;border:0;background:var(--soft);border-radius:12px;overflow:hidden;cursor:pointer;aspect-ratio:1}
+.qn-th img{width:100%;height:100%;object-fit:cover;display:block}.qn-th.on>button{outline:4px solid var(--yellow);outline-offset:-4px}
+.qn-th span{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:700;background:rgba(0,0,0,.6);color:#fff;border-radius:6px;padding:1px 6px;pointer-events:none}
+.qn-th .qn-x{position:absolute;right:4px;top:4px;width:28px;height:28px;aspect-ratio:auto;border-radius:99px;background:rgba(0,0,0,.6);color:#fff;font-size:16px;line-height:1}
+.qn-th b{position:absolute;left:6px;top:4px;font-size:20px;color:var(--yellow);text-shadow:0 1px 3px #000;pointer-events:none}
+.qn-date{font:inherit;padding:8px 10px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink)}
+.qn-memo{white-space:pre-wrap;margin:8px 0}
+.cal button.qnday{text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:4px;text-underline-offset:5px}
 </style>
 </head>
 <body>
@@ -437,6 +449,10 @@ input.secret{width:100%;font-family:inherit;font-size:16px;line-height:1.5;color
   <section id="vDiary">
     <div id="dList">
       <div id="dBrowse">
+      <div class="card qncard" id="qnCard"><b style="font-size:18px">⏱️ 30초 남기기</b><p class="note" style="margin:4px 0 0">사진이나 한마디만 남겨 두세요. AI 키 없이 바로 저장되고, 웹툰은 나중에 만들면 돼요.</p>
+        <label class="btn" for="qnFiles" style="display:block;text-align:center;cursor:pointer">📷 사진 고르기</label><input type="file" id="qnFiles" accept="image/*,.heic,.heif" multiple hidden>
+        <button type="button" class="btn ghost" id="qnText">🎙️ 사진 없이 한마디</button></div>
+      <div id="qnList"></div>
       <div id="dResume" style="margin-top:12px"></div>
       <div class="card calcard" style="margin-top:12px">
         <div class="calhead"><button class="mini" id="calPrev" aria-label="이전 달">‹</button><b id="calTitle"></b><button class="mini" id="calNext" aria-label="다음 달">›</button></div>
@@ -998,7 +1014,7 @@ const DB={
 const burlMap=new WeakMap();const burl=b=>{if(!(b instanceof Blob))return '';let u=burlMap.get(b);if(!u){u=URL.createObjectURL(b);burlMap.set(b,u)}return u};
 const dayKey=d=>{const z=n=>String(n).padStart(2,'0');return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())};
 const dayLabel=k=>{const [y,m,d]=k.split('-').map(Number);const w='일월화수목금토'[new Date(y,m-1,d).getDay()];return `${m}월 ${d}일 (${w})`};
-async function reloadData(){try{PEOPLE=(await DB.all('people')).filter(p=>p&&p.id&&p.name);const AE=(await DB.all('diary')).filter(e=>e&&e.id&&e.script);DIARY=AE.filter(e=>!e.script.project);PROJ=AE.filter(e=>e.script.project);DIARY.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}catch(e){PEOPLE=[];DIARY=[];PROJ=[]}}
+async function reloadData(){try{PEOPLE=(await DB.all('people')).filter(p=>p&&p.id&&p.name);const AE=(await DB.all('diary')).filter(e=>e&&e.id&&e.script);DIARY=AE.filter(e=>!e.script.project);PROJ=AE.filter(e=>e.script.project);DIARY.sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}catch(e){PEOPLE=[];DIARY=[];PROJ=[]}try{NOTES=(await DB.all('work')).filter(isNote).sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id)}catch(e){NOTES=[]}}
 
 /* ===== 연재: 회차·작품 홈·웹툰처럼 읽기·작가의 말·오늘의 기분·시즌북 ===== */
 const MOODS=[['happy','😊','좋았어'],['laugh','😆','웃겼어'],['calm','😌','평온'],['love','🥰','뭉클'],['tired','😮‍💨','피곤'],['sad','😢','속상'],['angry','😤','화남']];
@@ -1446,6 +1462,7 @@ function miniCal(box,sel,onPick){const now=new Date(),tk=dayKey(now);let M=sel?n
 function openBatch(opt){if(document.querySelector('.bx'))return;opt=opt||{};const tk=dayKey(new Date());
   const B={photos:[],sel:new Set(),days:{},extra:[],memo:{},step:1,mode:'draw',run:false,stop:false,cuts:0,tone:'따뜻한 일상툰',art:null,pick:null,album:null};let nid=1,arm=null;
   if(opt.date&&/^\d{4}-\d{2}-\d{2}$/.test(opt.date))B.extra.push(opt.date);else if(opt.text)B.extra.push(tk);
+  if(opt.note){const n=opt.note;B.extra.push(n.date);if(n.memo)B.memo[n.date]=n.memo;arr(n.photos).forEach(p=>B.photos.push({id:nid++,blob:p.blob,url:URL.createObjectURL(p.blob),date:n.date,time:p.time||'',orig:n.date,guess:null,gps:p.gps||null}))}
   const body=h('div',{class:'bx-body'});const bar=h('div',{class:'bx-bar'});
   const STEPS=['올리기','초안·등장인물','대본·콘티','한 컷 미리보기','완성'];
   const close=()=>{if(B.run){const m=bar.querySelector('.bx-msg');if(m)m.textContent='만드는 중이에요. 멈추기를 누른 뒤 닫아 주세요.';return}clearTimeout(svT);saveDraft(0);
@@ -1760,7 +1777,7 @@ document.addEventListener('keys-closed',()=>{});
 /* 백업 (일기장 + 인물 사전을 파일 하나로) */
 const dataURL=async b=>b instanceof Blob?'data:'+(b.type||'application/octet-stream')+';base64,'+await b64(b):null;
 $('dBackup').addEventListener('click',async()=>{const btn=$('dBackup'),o=btn.textContent;btn.disabled=true;btn.textContent='백업 파일 만드는 중…';
-  try{const make=async()=>{const diary=[];for(const e of allE()){const art={};for(const k in e.art)art[k]=await dataURL(e.art[k]);const album=[];for(const a of arr(e.album))album.push({time:a.time,date:a.date,gps:a.gps,img:await dataURL(a.blob)});diary.push({...e,art,album,shorts:await dataURL(e.shorts)})}const people=[];for(const p of PEOPLE){const poses=[];for(const q of arr(p.poses))poses.push({what:q.what,art:q.art,kind:q.kind,at:q.at,img:await dataURL(q.img)});people.push({...p,ref:await dataURL(p.ref),poses})}return new Blob([JSON.stringify({app:'harutoon-vault',v:1,savedAt:new Date().toISOString(),diary,people,series:SER.get()})],{type:'application/json'})};
+  try{const make=async()=>{const diary=[];for(const e of allE()){const art={};for(const k in e.art)art[k]=await dataURL(e.art[k]);const album=[];for(const a of arr(e.album))album.push({time:a.time,date:a.date,gps:a.gps,img:await dataURL(a.blob)});diary.push({...e,art,album,shorts:await dataURL(e.shorts)})}const people=[];for(const p of PEOPLE){const poses=[];for(const q of arr(p.poses))poses.push({what:q.what,art:q.art,kind:q.kind,at:q.at,img:await dataURL(q.img)});people.push({...p,ref:await dataURL(p.ref),poses})}const notes=[];for(const n of NOTES){const photos=[];for(const a of arr(n.photos))photos.push({time:a.time,gps:a.gps,img:await dataURL(a.blob)});notes.push({...n,photos})}return new Blob([JSON.stringify({app:'harutoon-vault',v:1,savedAt:new Date().toISOString(),diary,people,notes,series:SER.get()})],{type:'application/json'})};
     const r=await saveFile(make,'하루툰_일기장백업_'+stamp()+'.json','harutoon_vault_'+stamp()+'.json','application/json','.json','하루툰 백업 파일');const m=savedMsg(r,'백업 파일');if(m)$('dMsg').replaceChildren(h('p',{class:'note',text:m}))}
   catch(e){$('dMsg').replaceChildren(h('div',{class:'err',text:'백업 파일을 만들지 못했어요.'}))}finally{btn.disabled=false;btn.textContent=o}});
 $('dRestore').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.target.value='';if(!f)return;
@@ -1768,7 +1785,9 @@ $('dRestore').addEventListener('change',async ev=>{const f=ev.target.files[0];ev
     for(const e of arr(d.diary)){if(!e||!Number.isFinite(e.id)||!e.script||!/^\d{4}-\d{2}-\d{2}$/.test(e.date))continue;const art={};for(const k in (e.art||{})){const b=dataToBlob(e.art[k]);if(b&&/^\d+$/.test(k))art[k]=b}
       await DB.put('diary',e.id,{id:e.id,date:e.date,title:str(e.title),logline:str(e.logline),story:str(e.story),style:str(e.style),artStyle:str(e.artStyle),script:e.script,art,cast:arr(e.cast).map(str),cuts:Object.keys(art).length,shorts:dataToBlob(e.shorts),shortsExt:e.shortsExt==='webm'?'webm':'mp4',album:arr(e.album).map(a=>({blob:dataToBlob(a&&a.img),time:str(a&&a.time),date:str(a&&a.date),gps:a&&a.gps&&Number.isFinite(+a.gps.lat)?{lat:+a.gps.lat,lon:+a.gps.lon}:null})).filter(a=>a.blob),created:+e.created||e.id,updated:+e.updated||e.id});ne++}
     for(const p of arr(d.people)){if(!p||typeof p.id!=='string'||!str(p.name))continue;await DB.put('people',p.id,{id:p.id,name:str(p.name),look:str(p.look),feat:str(p.feat),ref:dataToBlob(p.ref),art:ART.some(a=>a.id===p.art)?p.art:'webtoon',poses:arr(p.poses).map(q=>({what:str(q&&q.what),art:str(q&&q.art),kind:q&&q.kind==='style'?'style':'',at:+(q&&q.at)||Date.now(),img:dataToBlob(q&&q.img)})).filter(q=>q.img),created:+p.created||Date.now(),updated:+p.updated||Date.now()});np++}
-    await reloadData();renderDiary();$('dMsg').replaceChildren(h('p',{class:'note',text:`기록 ${ne}편, 인물 ${np}명을 불러왔어요.`}))}
+    let nn=0;for(const n of arr(d.notes)){if(!n||!Number.isFinite(n.id)||!/^\d{4}-\d{2}-\d{2}$/.test(n.date))continue;const photos=arr(n.photos).map(a=>({blob:dataToBlob(a&&a.img),time:str(a&&a.time),gps:a&&a.gps&&Number.isFinite(+a.gps.lat)?{lat:+a.gps.lat,lon:+a.gps.lon}:null})).filter(a=>a.blob);
+      await DB.put('work','note:'+n.id,{app:'harutoon-note',id:n.id,date:n.date,memo:str(n.memo),photos,pick:Number.isInteger(n.pick)&&n.pick>=0&&n.pick<photos.length?n.pick:null,created:+n.created||n.id,updated:+n.updated||n.id});nn++}
+    await reloadData();renderDiary();$('dMsg').replaceChildren(h('p',{class:'note',text:`기록 ${ne}편, 인물 ${np}명, 30초 기록 ${nn}개를 불러왔어요.`}))}
   catch(e){$('dMsg').replaceChildren(h('div',{class:'err',text:'하루툰 백업 파일이 아니거나 파일이 손상됐어요.'}))}});
 
 /* 등장인물 사전 */
@@ -1839,12 +1858,12 @@ function renderDiary(){try{syncAlbumBtn()}catch(x){}try{renderMem();syncRecapBtn
   const y=calM.getFullYear(),m=calM.getMonth();$('calTitle').textContent=`${y}년 ${m+1}월`;$('calNext').disabled=y>now.getFullYear()||y===now.getFullYear()&&m>=now.getMonth();
   const cnt={};DIARY.forEach(e=>cnt[e.date]=(cnt[e.date]||0)+1);const MD={};DIARY.forEach(e=>{const mo=moodOf(e.script&&e.script.mood);if(mo&&!MD[e.date])MD[e.date]=mo[1]});const first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();const cells=[...'일월화수목금토'].map(w=>h('div',{class:'dw',text:w}));
   for(let k=0;k<first;k++)cells.push(h('div',{}));
-  for(let d=1;d<=days;d++){const key=dayKey(new Date(y,m,d)),on=!!cnt[key];const b=h('button',{class:(on?'has':'')+(key===tk?' today':'')+(key===dSel?' sel':''),text:String(d),'aria-label':`${m+1}월 ${d}일${on?' 기록 있음':''}`,'aria-pressed':String(key===dSel)});if(MD[key])b.append(h('span',{class:'cmood','aria-hidden':'true',text:MD[key]}));
+  for(let d=1;d<=days;d++){const key=dayKey(new Date(y,m,d)),on=!!cnt[key];const b=h('button',{class:(on?'has':'')+(key===tk?' today':'')+(key===dSel?' sel':''),text:String(d),'aria-label':`${m+1}월 ${d}일${on?' 기록 있음':''}`,'aria-pressed':String(key===dSel)});if(NOTES.some(n=>n.date===key)){b.classList.add('qnday');b.setAttribute('aria-label',b.getAttribute('aria-label')+' 남긴 기록 있음')}if(MD[key])b.append(h('span',{class:'cmood','aria-hidden':'true',text:MD[key]}));
     if(key<=tk)b.addEventListener('click',()=>{dSel=key;renderDiary();const p=$('todayCard');if(p&&p.getBoundingClientRect().top>innerHeight-120)p.scrollIntoView({behavior:'smooth',block:'nearest'})});else b.disabled=true;cells.push(b)}
   $('cal').replaceChildren(...cells);
   const names=PEOPLE.map(p=>p.name);$('dPeople').replaceChildren(...(names.length?['전체',...names]:[]).map(n=>{const b=h('button',{class:'chip','aria-pressed':String((dPerson||'전체')===n),text:n});b.addEventListener('click',()=>{dPerson=n==='전체'?null:n;renderList()});return b}));
   $('dAll').hidden=!DIARY.length;$('dAllSum').textContent=`회차 목록 · 찾기 (${DIARY.length}화)`;
-  renderList();renderToday();renderSeries()}
+  renderList();renderToday();renderSeries();renderNotes()}
 function renderList(){const q=$('dq').value.trim();let L=DIARY;if(dPerson)L=L.filter(e=>nameIn(dPerson,arr(e.cast)));if(q)L=L.filter(e=>[e.title,e.logline,e.story,...arr(e.cast),...arr(e.script.panels).flatMap(p=>arr(p.lines).map(l=>l.text))].join(' ').includes(q));
   if(!DIARY.length){$('dEntries').replaceChildren();return}
   $('dEntries').replaceChildren(...(L.length?L.map(e=>{const P=arr(e.script.panels);return h('article',{class:'entry'},
@@ -1929,6 +1948,68 @@ function renderShareMake(){const el=$('shareMake');if(!el)return;const e=allE().
   if(!e){if(el.dataset.k!=='none'){el.dataset.k='none';el.replaceChildren(h('div',{class:'sharebox off'},h('b',{text:'공유하기'}),h('p',{class:'note',style:'margin:4px 0 0',text:'모든 컷을 그리면 일기장에 저장되고, 여기서 인스타·카톡용으로 바로 공유할 수 있어요.'})))}return}
   const k=fkey(e,'');if(el.dataset.k===k)return;el.dataset.k=k;el.replaceChildren(shareBox(e))}
 
+/* ===== 30초 남기기: AI 없이 사진·한마디를 원문 그대로 저장 ('work' 저장칸의 note:번호) ===== */
+var NOTES=[],qnAll=false;
+function isNote(v){return !!v&&v.app==='harutoon-note'&&Number.isFinite(v.id)&&typeof v.date==='string'}
+const QN_MAX=12;
+const qnTime=t=>{const m=/^(\d\d):(\d\d)/.exec(t||'');if(!m)return '';const hh=+m[1];return (hh<12?'오전 ':'오후 ')+(hh%12||12)+':'+m[2]};
+function openNote(o){if(document.querySelector('.qn'))return;o=o||{};const tk=dayKey(new Date());const edit=o.edit||null;
+  const mk=(date,photos,memo,pick)=>({date,photos,memo:memo||'',pick:pick==null?null:photos[pick]||null,noDate:false});
+  let G=edit?[mk(edit.date,arr(edit.photos).map(p=>({...p,url:URL.createObjectURL(p.blob)})),edit.memo,edit.pick)]:(o.files?[]:[mk(o.date&&o.date<=tk?o.date:tk,[],'')]);
+  let busyN=!!o.files,dirty=!!o.files,arm=false,msg='',saving=false;
+  const body=h('div');const x=h('div',{class:'pv qn',role:'dialog','aria-modal':'true','aria-label':'30초 남기기'});
+  const closeBtn=h('button',{class:'mini',text:'닫기'});
+  const done=()=>{if(rec){try{rec.stop()}catch(e){}}stopDict();G.forEach(g=>g.photos.forEach(p=>URL.revokeObjectURL(p.url)));x.remove();document.body.style.overflow=''};
+  closeBtn.addEventListener('click',()=>{if(saving)return;if(dirty&&!arm){arm=true;closeBtn.textContent='저장 안 하고 닫기';setTimeout(()=>{arm=false;closeBtn.textContent='닫기'},4000);return}done()});
+  const save=async()=>{if(saving||busyN)return;const L=G.filter(g=>g.photos.length||g.memo.trim());if(!L.length){msg='사진을 고르거나 한마디를 적어 주세요.';draw();return}
+    saving=true;msg='';draw();
+    try{let k=0;for(const g of L){const id=edit?edit.id:Date.now()+(k++);const photos=g.photos.map(p=>({blob:p.blob,time:p.time||'',gps:p.gps||null}));const i=g.photos.indexOf(g.pick);
+        await DB.put('work','note:'+id,{app:'harutoon-note',id,date:g.date,memo:g.memo.trim(),photos,pick:i<0?null:i,created:edit?edit.created:id,updated:Date.now()});
+        G=G.filter(z=>z!==g);g.photos.forEach(p=>URL.revokeObjectURL(p.url))}
+      dSel=L[0].date;calM=new Date(+dSel.slice(0,4),+dSel.slice(5,7)-1,1);done();await reloadData();renderDiary()}
+    catch(e){saving=false;msg=e&&/Quota/i.test(e.name||'')?'기기 저장 공간이 부족해요. 백업한 뒤 오래된 기록을 정리해 주세요.':'저장하지 못했어요. 다시 눌러 주세요.';draw()}};
+  const card=g=>{const ta=h('textarea',{class:'story','aria-label':dayLabel(g.date)+' 한마디',placeholder:g.photos.length?'이때 누구랑 뭐 했어요? (비워 둬도 저장돼요)':'오늘 어땠어요? 한마디면 충분해요.'});ta.value=g.memo;ta.addEventListener('input',()=>{g.memo=ta.value;dirty=true});
+    const dt=h('input',{type:'date',class:'qn-date',max:tk,'aria-label':'날짜'});dt.value=g.date;dt.addEventListener('change',()=>{if(dt.value&&dt.value<=tk){g.date=dt.value;g.noDate=false;dirty=true}draw()});
+    const times=[...new Set(g.photos.map(p=>qnTime(p.time)).filter(Boolean))];
+    const kids=[h('div',{class:'row',style:'justify-content:space-between;align-items:center'},h('b',{text:dayLabel(g.date)}),dt)];
+    if(g.noDate)kids.push(h('p',{class:'note',text:'찍은 날짜를 못 읽어서 오늘로 뒀어요. 날짜를 확인해 주세요.'}));
+    if(times.length)kids.push(h('p',{class:'note',style:'margin:8px 0 0',text:'🕒 '+times.join(' → ')}));
+    if(g.photos.length){kids.push(h('div',{class:'qn-thumbs'},...g.photos.map((p,i)=>h('div',{class:'qn-th'+(g.pick===p?' on':'')},
+          h('button',{type:'button','aria-label':'사진 '+(i+1)+' 가장 남기고 싶은 순간으로 고르기','aria-pressed':String(g.pick===p),onclick:()=>{g.pick=g.pick===p?null:p;dirty=true;draw()}},h('img',{src:p.url,alt:''})),
+          g.pick===p?h('b',{text:'★'}):'',p.time||p.gps?h('span',{text:(p.gps?'📍 ':'')+(p.time||'')}):'',
+          h('button',{type:'button',class:'qn-x','aria-label':'사진 '+(i+1)+' 빼기',text:'×',onclick:()=>{g.photos.splice(i,1);if(g.pick===p)g.pick=null;URL.revokeObjectURL(p.url);dirty=true;draw()}})))),
+        h('p',{class:'note',style:'margin:0 0 8px',text:'제일 남기고 싶은 순간이 있으면 사진을 눌러 ★ 표시해 주세요.'}));
+      if(!g.photos.some(p=>p.gps))kids.push(h('p',{class:'note',style:'margin:0 0 8px',text:'📍 위치 정보는 없어요. 아이폰은 사진을 고를 때 "옵션 > 위치"를 켜면 함께 남아요.'}))}
+    kids.push(h('div',{class:'qin'},ta,micBtn(ta,'말로 남기기')));
+    return h('div',{class:'card'},...kids)};
+  const draw=()=>{const k=busyN?[h('div',{class:'wait'},h('div',{class:'dot'}),h('div',{class:'qn-prog',text:'사진을 읽는 중이에요…'}))]:G.map(card);
+    if(msg)k.push(h('div',{class:'err',text:msg}));
+    if(!busyN)k.push(h('button',{class:'btn qn-save',text:saving?'저장하는 중…':'저장',onclick:save}));
+    body.replaceChildren(...k)};
+  x.append(h('div',{class:'pv-in'},h('div',{class:'pv-top'},h('b',{style:'font-size:20px',text:edit?'기록 고치기':'30초 남기기'}),closeBtn),body));
+  document.body.append(x);document.body.style.overflow='hidden';draw();
+  if(o.files)(async()=>{const fs=o.files.filter(isImg),use=fs.slice(0,40);const got=[];let bad=0,over=fs.length-use.length,i=0;
+    for(const f of use){if(!x.isConnected)return;i++;const m=body.querySelector('.qn-prog');if(m)m.textContent=`사진 읽는 중… ${i} / ${use.length}`;const ex=await exifDate(f);try{const s=await shrink(f);got.push({blob:s.blob,url:s.url,date:ex&&ex.key<=tk?ex.key:'',time:ex&&ex.key<=tk?ex.time:'',gps:ex&&ex.gps||null})}catch(e){bad++}}
+    if(!x.isConnected)return;got.sort((a,b)=>(a.date||'9').localeCompare(b.date||'9')||a.time.localeCompare(b.time));
+    for(const p of got){const key=p.date||'';let g=G.find(z=>z.key===key);if(!g){g=mk(p.date||tk,[],'');g.key=key;g.noDate=!p.date;G.push(g)}if(g.photos.length<QN_MAX)g.photos.push(p);else{over++;URL.revokeObjectURL(p.url)}}
+    if(!G.length){G=[mk(tk,[],'')];dirty=false}
+    msg=[bad?`${bad}장은 열지 못했어요.`:'',over?`하루에 ${QN_MAX}장까지 담아요. ${over}장은 뺐어요.`:''].filter(Boolean).join(' ');busyN=false;draw()})()}
+async function noteToToon(n,btn){const d=await DB.get('work','batch').catch(()=>null);
+  if(d&&(arr(d.photos).length||arr(d.extra).length)){if(btn.dataset.arm!=='1'){btn.dataset.arm='1';btn.textContent='만들던 초안은 지워져요. 한 번 더 누르기';return}await DB.del('work','batch').catch(()=>{})}
+  openBatch({note:n})}
+function renderNotes(){const box=$('qnList');if(!box)return;if(!NOTES.length){box.replaceChildren();return}
+  const day=NOTES.filter(n=>n.date===dSel);const L=qnAll?NOTES:(day.length?day:NOTES.slice(0,3));
+  const one=n=>{const ph=arr(n.photos);let armed=false;const del=h('button',{class:'mini',text:'지우기',onclick:async()=>{if(!armed){armed=true;del.textContent='한 번 더 누르면 지워요';return}await DB.del('work','note:'+n.id);await reloadData();renderDiary()}});
+    const toon=h('button',{class:'mini',text:'🎨 웹툰 만들기',onclick:()=>noteToToon(n,toon)});
+    return h('div',{class:'card qn-item'},h('p',{class:'eyebrow',text:dayLabel(n.date)+(DIARY.some(e=>e.date===n.date)?' · 이 날 웹툰 있음':'')}),
+      n.memo?h('p',{class:'qn-memo',text:n.memo}):'',
+      ph.length?h('div',{class:'thumbs',style:'margin:8px 0'},...ph.map((p,i)=>h('img',{src:burl(p.blob),alt:'사진 '+(i+1)+(n.pick===i?' (남기고 싶은 순간)':''),style:'cursor:zoom-in'+(n.pick===i?';outline:3px solid var(--yellow);outline-offset:-3px':''),onclick:()=>viewPhotos(ph.map(a=>({...a,date:n.date})),i,dayLabel(n.date))}))):'',
+      h('div',{class:'chips'},toon,h('button',{class:'mini',text:'고치기',onclick:()=>openNote({edit:n})}),del))};
+  box.replaceChildren(h('p',{class:'note',style:'margin:12px 0 6px',text:qnAll?`남긴 기록 전체 ${NOTES.length}개`:(day.length?'이 날 남긴 기록':'최근에 남긴 기록')}),...L.map(one),
+    NOTES.length>L.length||qnAll?h('button',{class:'mini',text:qnAll?'접기':`남긴 기록 모두 보기 (${NOTES.length})`,onclick:()=>{qnAll=!qnAll;renderNotes()}}):'')}
+$('qnFiles').addEventListener('change',e=>{const f=[...e.target.files];e.target.value='';if(f.length)openNote({files:f})});
+$('qnText').addEventListener('click',()=>openNote({date:dSel}));
+
 (async()=>{await reloadData();try{const d=await IDB.get();if(d&&d.script)RESUME=d}catch(x){}renderFound();renderShareMake();showTab('diary')})();
 
 /* 설정(API 키) 접기 */
@@ -1938,8 +2019,8 @@ $('setBtn').addEventListener('click',()=>setKeyOpen(!_ksDone));
 $('keyClose').addEventListener('click',()=>{setKeyOpen(false);$('setBtn').focus()});
 ['key','gkey'].forEach(id=>$(id).addEventListener('input',keyDot));
 if(LOCAL){$('setBtn').hidden=false;keyDot();
-  const wc=h('div',{class:'card welcome',id:'welcome'},h('b',{text:'👋 처음이세요? AI 키를 넣으면 바로 시작해요'}),h('p',{class:'note',style:'margin:4px 0 12px',text:'글을 쓰는 AI(Anthropic) 키와 그림을 그리는 AI(OpenAI 또는 Google) 키가 필요해요. 키 발급 링크와 남은 충전 금액 보기도 설정 안에 있어요.'}),h('button',{class:'btn',text:'⚙️ 설정에서 키 넣기',onclick:()=>setKeyOpen(true)}));
-  $('vDiary').prepend(wc);const upd=()=>{wc.hidden=!!$('key').value.trim()};upd();['key','gkey'].forEach(id=>$(id).addEventListener('input',upd));document.addEventListener('keys-closed',upd)}
+  const wc=h('div',{class:'card welcome',id:'welcome'},h('b',{text:'👋 웹툰을 만들려면 AI 키가 필요해요'}),h('p',{class:'note',style:'margin:4px 0 12px',text:'글을 쓰는 AI(Anthropic) 키와 그림을 그리는 AI(OpenAI 또는 Google) 키가 필요해요. 키 발급 링크와 남은 충전 금액 보기도 설정 안에 있어요.'}),h('button',{class:'btn',text:'⚙️ 설정에서 키 넣기',onclick:()=>setKeyOpen(true)}));
+  $('qnList').after(wc);const upd=()=>{wc.hidden=!!$('key').value.trim()};upd();['key','gkey'].forEach(id=>$(id).addEventListener('input',upd));document.addEventListener('keys-closed',upd)}
 
 /* 인물 크게 보기 + 행동 시키기 */
 const POSE_IDEAS=['손 흔들며 인사하기','깜짝 놀라기','배꼽 잡고 웃기','화가 나서 씩씩대기','커피 마시며 멍때리기','헐레벌떡 뛰어가기','이불 속에서 꿀잠','엄지 척 하기'];
