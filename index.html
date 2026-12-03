@@ -307,7 +307,7 @@ input.secret{width:100%;font-family:inherit;font-size:16px;line-height:1.5;color
 .resrow{margin:0 0 12px;flex-wrap:nowrap;align-items:center}.resrow .btn{margin:0}.resrow .mini{flex:none}
 /* 30초 남기기 */
 .qncard{margin-top:12px;border:2px solid var(--ink)}.qncard .btn{margin:8px 0 0}
-.qn .pv-in{max-width:620px;padding-bottom:40px}
+.qn .pv-in{max-width:620px;padding-bottom:40px}.qn .qn-save{position:sticky;bottom:max(12px,env(safe-area-inset-bottom));z-index:2;box-shadow:0 4px 16px rgba(0,0,0,.25)}
 .qn-thumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
 .qn-th{position:relative}.qn-th>button{display:block;width:100%;padding:0;border:0;background:var(--soft);border-radius:12px;overflow:hidden;cursor:pointer;aspect-ratio:1}
 .qn-th img{width:100%;height:100%;object-fit:cover;display:block}.qn-th.on>button{outline:4px solid var(--yellow);outline-offset:-4px}
@@ -604,7 +604,7 @@ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null;
 const hasMic=()=>!!dict||!!SR;
 function srToggle(btn,ta){if(rec){try{rec.stop()}catch(e){}return}let r;try{r=new SR()}catch(e){return}rec=r;r.lang='ko-KR';r.continuous=true;r.interimResults=true;const base=ta.value.trim();let fin='';
   r.onresult=ev=>{let inter='';for(let k=ev.resultIndex;k<ev.results.length;k++){const x=ev.results[k];if(x.isFinal)fin+=x[0].transcript+' ';else inter+=x[0].transcript}ta.value=(base+' '+fin+inter).trim();ta.dispatchEvent(new Event('input'))};
-  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){const n=$('storyNote');if(n)n.textContent='마이크 사용이 막혀 있어요. 주소창 왼쪽 자물쇠 아이콘에서 마이크를 허용해 주세요.'}};
+  r.onerror=ev=>{if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){const q=ta.closest('.qn .card');if(q&&!q.querySelector('.qn-micmsg'))q.append(h('p',{class:'err qn-micmsg',text:'마이크를 쓸 수 없어요. 키보드의 마이크(받아쓰기)로 말해도 돼요.'}));const n=$('storyNote');if(n)n.textContent='마이크 사용이 막혀 있어요. 주소창 왼쪽 자물쇠 아이콘에서 마이크를 허용해 주세요.'}};
   r.onend=()=>{rec=null;btn.classList.remove('live')};
   try{r.start();btn.classList.add('live')}catch(e){rec=null}}
 function micBtn(ta,label){const m=h('button',{class:'mic','aria-label':label||'말로 답하기'});m.innerHTML=MIC;m._ta=ta;m.hidden=!hasMic();m.addEventListener('click',e=>{e.preventDefault();toggleMic(m,ta)});return m}
